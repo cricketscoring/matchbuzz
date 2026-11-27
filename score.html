@@ -32,87 +32,88 @@
             box-sizing: border-box;
         }
         
-        /* Super Over ACTIVE in Fullscreen: compact so everything fits cleanly */
+        /* Super Over ACTIVE in Fullscreen: Exact size from your reference code */
         body.so-active:fullscreen .container, body.so-active:-webkit-full-screen .container {
             max-width: 100% !important;
             width: 100% !important;
             height: 100vh !important;
             border-radius: 0 !important;
-            padding: 14px 36px !important;
+            padding: 16px 40px !important;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: stretch;
-            gap: 5px !important;
+            gap: 6px !important;
             margin: 0 !important;
         }
-        body.so-active:fullscreen .top-card, body.so-active:-webkit-full-screen .top-card { padding: 8px 12px !important; }
-        body.so-active:fullscreen .top-card h1, body.so-active:-webkit-full-screen .top-card h1 { font-size: 34px !important; }
-        body.so-active:fullscreen .top-card h3, body.so-active:-webkit-full-screen .top-card h3 { font-size: 17px !important; }
-        body.so-active:fullscreen .mode-tab-btn, body.so-active:-webkit-full-screen .mode-tab-btn { font-size: 14px !important; padding: 6px 10px !important; }
-        body.so-active:fullscreen .so-banner, body.so-active:-webkit-full-screen .so-banner { font-size: 15px !important; padding: 5px 10px !important; margin-top: 4px !important; }
         body.so-active:fullscreen .score-card, body.so-active:-webkit-full-screen .score-card {
-            margin-top: 2px !important;
-            margin-bottom: 2px !important;
-            padding: 20px 26px !important;
-            flex: 0 1 auto;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            padding: 24px 28px !important;
         }
-        body.so-active:fullscreen .teams-row, body.so-active:-webkit-full-screen .teams-row { font-size: 40px !important; margin-bottom: 8px !important; }
-        body.so-active:fullscreen .vs-text, body.so-active:-webkit-full-screen .vs-text { font-size: 24px !important; }
-        body.so-active:fullscreen .score-number, body.so-active:-webkit-full-screen .score-number { font-size: 120px !important; }
-        body.so-active:fullscreen .overs-text, body.so-active:-webkit-full-screen .overs-text { font-size: 34px !important; }
-        body.so-active:fullscreen .crr-text, body.so-active:-webkit-full-screen .crr-text { font-size: 24px !important; }
-        body.so-active:fullscreen .target-text, body.so-active:-webkit-full-screen .target-text { font-size: 28px !important; }
-        body.so-active:fullscreen .main-ref-text, body.so-active:-webkit-full-screen .main-ref-text { font-size: 16px !important; }
-        body.so-active:fullscreen .over-label, body.so-active:-webkit-full-screen .over-label { font-size: 24px !important; }
-        body.so-active:fullscreen .ball-circle, body.so-active:-webkit-full-screen .ball-circle { width: 48px !important; height: 48px !important; font-size: 22px !important; }
-        body.so-active:fullscreen .divider, body.so-active:-webkit-full-screen .divider { margin: 8px 0 !important; }
-        body.so-active:fullscreen .info-layout, body.so-active:-webkit-full-screen .info-layout { font-size: 28px !important; margin-bottom: 4px !important; }
-        body.so-active:fullscreen .requirement-bar, body.so-active:-webkit-full-screen .requirement-bar { font-size: 28px !important; padding: 12px 16px !important; margin-top: 6px !important; }
-        body.so-active:fullscreen .button-row, body.so-active:-webkit-full-screen .button-row { margin-top: 2px !important; }
-        body.so-active:fullscreen .action-btn, body.so-active:-webkit-full-screen .action-btn { font-size: 15px !important; padding: 9px 12px !important; }
+        body.so-active:fullscreen .button-row, body.so-active:-webkit-full-screen .button-row {
+            margin-top: 2px !important;
+        }
+        body.so-active:fullscreen .top-card, body.so-active:-webkit-full-screen .top-card { padding: 8px 12px !important; }
+        body.so-active:fullscreen .top-card h1, body.so-active:-webkit-full-screen .top-card h1 { font-size: 36px !important; }
+        body.so-active:fullscreen .top-card h3, body.so-active:-webkit-full-screen .top-card h3 { font-size: 18px !important; }
+        body.so-active:fullscreen .mode-tab-btn, body.so-active:-webkit-full-screen .mode-tab-btn { font-size: 15px !important; padding: 6px 10px !important; }
+        body.so-active:fullscreen .so-banner, body.so-active:-webkit-full-screen .so-banner { font-size: 16px !important; padding: 5px 10px !important; margin-top: 4px !important; }
+        body.so-active:fullscreen .teams-row, body.so-active:-webkit-full-screen .teams-row { font-size: 42px !important; margin-bottom: 10px !important; }
+        body.so-active:fullscreen .vs-text, body.so-active:-webkit-full-screen .vs-text { font-size: 26px !important; }
+        body.so-active:fullscreen .score-number, body.so-active:-webkit-full-screen .score-number { font-size: 128px !important; }
+        body.so-active:fullscreen .overs-text, body.so-active:-webkit-full-screen .overs-text { font-size: 36px !important; }
+        body.so-active:fullscreen .crr-text, body.so-active:-webkit-full-screen .crr-text { font-size: 26px !important; }
+        body.so-active:fullscreen .target-text, body.so-active:-webkit-full-screen .target-text { font-size: 30px !important; }
+        body.so-active:fullscreen .main-ref-text, body.so-active:-webkit-full-screen .main-ref-text { font-size: 18px !important; }
+        body.so-active:fullscreen .over-label, body.so-active:-webkit-full-screen .over-label { font-size: 26px !important; }
+        body.so-active:fullscreen .ball-circle, body.so-active:-webkit-full-screen .ball-circle { width: 52px !important; height: 52px !important; font-size: 24px !important; }
+        body.so-active:fullscreen .divider, body.so-active:-webkit-full-screen .divider { margin: 10px 0 !important; }
+        body.so-active:fullscreen .info-layout, body.so-active:-webkit-full-screen .info-layout { font-size: 30px !important; margin-bottom: 6px !important; }
+        body.so-active:fullscreen .requirement-bar, body.so-active:-webkit-full-screen .requirement-bar { font-size: 32px !important; padding: 14px 18px !important; border-width: 2px !important; margin-top: 6px !important; }
+        body.so-active:fullscreen .action-btn, body.so-active:-webkit-full-screen .action-btn { font-size: 16px !important; padding: 10px 14px !important; }
 
-        /* BEFORE Super Over in Fullscreen: larger padding & fonts to fill screen space */
+        /* BEFORE Super Over in Fullscreen: Bigger sizes & padding to fill empty space */
         body:not(.so-active):fullscreen .container, body:not(.so-active):-webkit-full-screen .container {
-            max-width: 1100px !important;
-            width: 96% !important;
-            height: 94vh !important;
-            border-radius: 22px !important;
-            padding: 24px 40px !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100vh !important;
+            border-radius: 0 !important;
+            padding: 26px 46px !important;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             align-items: stretch;
-            gap: 12px !important;
-            margin: auto !important;
+            gap: 14px !important;
+            margin: 0 !important;
         }
-        body:not(.so-active):fullscreen .top-card, body:not(.so-active):-webkit-full-screen .top-card { padding: 14px 18px !important; }
-        body:not(.so-active):fullscreen .top-card h1, body:not(.so-active):-webkit-full-screen .top-card h1 { font-size: 42px !important; }
-        body:not(.so-active):fullscreen .top-card h3, body:not(.so-active):-webkit-full-screen .top-card h3 { font-size: 21px !important; }
+        body:not(.so-active):fullscreen .top-card, body:not(.so-active):-webkit-full-screen .top-card { padding: 16px 20px !important; }
+        body:not(.so-active):fullscreen .top-card h1, body:not(.so-active):-webkit-full-screen .top-card h1 { font-size: 46px !important; }
+        body:not(.so-active):fullscreen .top-card h3, body:not(.so-active):-webkit-full-screen .top-card h3 { font-size: 22px !important; }
         body:not(.so-active):fullscreen .score-card, body:not(.so-active):-webkit-full-screen .score-card {
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            padding: 34px 38px !important;
+            padding: 36px 42px !important;
             flex: 1;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
-        body:not(.so-active):fullscreen .teams-row, body:not(.so-active):-webkit-full-screen .teams-row { font-size: 50px !important; margin-bottom: 18px !important; }
-        body:not(.so-active):fullscreen .vs-text, body:not(.so-active):-webkit-full-screen .vs-text { font-size: 30px !important; }
-        body:not(.so-active):fullscreen .score-number, body:not(.so-active):-webkit-full-screen .score-number { font-size: 156px !important; }
-        body:not(.so-active):fullscreen .overs-text, body:not(.so-active):-webkit-full-screen .overs-text { font-size: 44px !important; }
-        body:not(.so-active):fullscreen .crr-text, body:not(.so-active):-webkit-full-screen .crr-text { font-size: 30px !important; }
-        body:not(.so-active):fullscreen .target-text, body:not(.so-active):-webkit-full-screen .target-text { font-size: 36px !important; }
-        body:not(.so-active):fullscreen .over-label, body:not(.so-active):-webkit-full-screen .over-label { font-size: 30px !important; }
-        body:not(.so-active):fullscreen .ball-circle, body:not(.so-active):-webkit-full-screen .ball-circle { width: 62px !important; height: 62px !important; font-size: 28px !important; }
-        body:not(.so-active):fullscreen .divider, body:not(.so-active):-webkit-full-screen .divider { margin: 18px 0 !important; }
-        body:not(.so-active):fullscreen .info-layout, body:not(.so-active):-webkit-full-screen .info-layout { font-size: 38px !important; margin-bottom: 10px !important; }
-        body:not(.so-active):fullscreen .requirement-bar, body:not(.so-active):-webkit-full-screen .requirement-bar { font-size: 38px !important; padding: 18px 22px !important; margin-top: 14px !important; }
+        body:not(.so-active):fullscreen .teams-row, body:not(.so-active):-webkit-full-screen .teams-row { font-size: 54px !important; margin-bottom: 20px !important; }
+        body:not(.so-active):fullscreen .vs-text, body:not(.so-active):-webkit-full-screen .vs-text { font-size: 32px !important; padding: 5px 14px !important; }
+        body:not(.so-active):fullscreen .score-number, body:not(.so-active):-webkit-full-screen .score-number { font-size: 170px !important; }
+        body:not(.so-active):fullscreen .overs-text, body:not(.so-active):-webkit-full-screen .overs-text { font-size: 48px !important; }
+        body:not(.so-active):fullscreen .crr-text, body:not(.so-active):-webkit-full-screen .crr-text { font-size: 32px !important; }
+        body:not(.so-active):fullscreen .target-text, body:not(.so-active):-webkit-full-screen .target-text { font-size: 38px !important; }
+        body:not(.so-active):fullscreen .over-label, body:not(.so-active):-webkit-full-screen .over-label { font-size: 32px !important; }
+        body:not(.so-active):fullscreen .ball-circle, body:not(.so-active):-webkit-full-screen .ball-circle { width: 66px !important; height: 66px !important; font-size: 30px !important; }
+        body:not(.so-active):fullscreen .divider, body:not(.so-active):-webkit-full-screen .divider { margin: 20px 0 !important; }
+        body:not(.so-active):fullscreen .info-layout, body:not(.so-active):-webkit-full-screen .info-layout { font-size: 40px !important; margin-bottom: 12px !important; }
+        body:not(.so-active):fullscreen .requirement-bar, body:not(.so-active):-webkit-full-screen .requirement-bar { font-size: 40px !important; padding: 20px 24px !important; border-width: 2px !important; margin-top: 16px !important; }
         body:not(.so-active):fullscreen .button-row, body:not(.so-active):-webkit-full-screen .button-row { margin-top: 4px !important; }
-        body:not(.so-active):fullscreen .action-btn, body:not(.so-active):-webkit-full-screen .action-btn { font-size: 18px !important; padding: 13px 18px !important; }
+        body:not(.so-active):fullscreen .action-btn, body:not(.so-active):-webkit-full-screen .action-btn { font-size: 19px !important; padding: 14px 18px !important; }
 
         .top-card { background: linear-gradient(to bottom, #1B5E20, #2E7D32); border-radius: 12px; padding: 11px 14px; text-align: center; color: #FFFFFF; margin-bottom: 0; }
         .top-card h3 { margin: 0 0 2px 0; font-size: 16px; color: #C8E6C9; letter-spacing: 1px; }

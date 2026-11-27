@@ -32,90 +32,96 @@
             box-sizing: border-box;
         }
 
-        /* Before Super Over in Fullscreen: Expanded container & larger fonts */
         :fullscreen .container, :-webkit-full-screen .container {
             max-width: 100% !important;
             width: 100% !important;
             height: 100vh !important;
             border-radius: 0 !important;
-            padding: 32px 56px !important;
+            padding: 18px 48px !important;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             align-items: stretch;
-            gap: 16px !important;
+            gap: 10px !important;
             margin: 0 !important;
+            overflow: hidden;
         }
         :fullscreen .top-card, :-webkit-full-screen .top-card {
-            padding: 18px 24px !important;
+            padding: 12px 20px !important;
         }
         :fullscreen .top-card h1, :-webkit-full-screen .top-card h1 {
-            font-size: 50px !important;
+            font-size: 44px !important;
         }
         :fullscreen .top-card h3, :-webkit-full-screen .top-card h3 {
-            font-size: 24px !important;
+            font-size: 20px !important;
         }
         :fullscreen .score-card, :-webkit-full-screen .score-card {
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            padding: 40px 48px !important;
+            padding: 24px 36px !important;
             flex: 1;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
         :fullscreen .teams-row, :-webkit-full-screen .teams-row {
-            font-size: 58px !important;
-            margin-bottom: 22px !important;
+            font-size: 52px !important;
+            margin-bottom: 12px !important;
         }
         :fullscreen .vs-text, :-webkit-full-screen .vs-text {
-            font-size: 34px !important;
-            padding: 6px 16px !important;
+            font-size: 30px !important;
+            padding: 4px 14px !important;
         }
         :fullscreen .score-number, :-webkit-full-screen .score-number {
-            font-size: 180px !important;
+            font-size: 156px !important;
+        }
+        :fullscreen .innings-text, :-webkit-full-screen .innings-text {
+            font-size: 32px !important;
+            margin-bottom: 4px !important;
         }
         :fullscreen .overs-text, :-webkit-full-screen .overs-text {
-            font-size: 52px !important;
+            font-size: 44px !important;
         }
         :fullscreen .crr-text, :-webkit-full-screen .crr-text {
-            font-size: 36px !important;
-        }
-        :fullscreen .target-text, :-webkit-full-screen .target-text {
-            font-size: 42px !important;
-        }
-        :fullscreen .over-label, :-webkit-full-screen .over-label {
-            font-size: 36px !important;
-        }
-        :fullscreen .ball-circle, :-webkit-full-screen .ball-circle {
-            width: 72px !important;
-            height: 72px !important;
             font-size: 32px !important;
         }
+        :fullscreen .target-text, :-webkit-full-screen .target-text {
+            font-size: 38px !important;
+            margin-top: 4px !important;
+        }
+        :fullscreen .over-label, :-webkit-full-screen .over-label {
+            font-size: 32px !important;
+        }
+        :fullscreen .ball-circle, :-webkit-full-screen .ball-circle {
+            width: 62px !important;
+            height: 62px !important;
+            font-size: 28px !important;
+        }
         :fullscreen .divider, :-webkit-full-screen .divider {
-            margin: 22px 0 !important;
+            margin: 14px 0 !important;
         }
         :fullscreen .info-layout, :-webkit-full-screen .info-layout {
-            font-size: 42px !important;
-            margin-bottom: 14px !important;
+            font-size: 38px !important;
+            margin-bottom: 8px !important;
         }
         :fullscreen .requirement-bar, :-webkit-full-screen .requirement-bar {
-            font-size: 42px !important;
-            padding: 22px 26px !important;
+            font-size: 36px !important;
+            padding: 14px 20px !important;
             border-width: 2px !important;
-            margin-top: 16px !important;
+            margin-top: 10px !important;
         }
         :fullscreen .button-row, :-webkit-full-screen .button-row {
-            margin-top: 4px !important;
-            gap: 14px !important;
+            margin-top: 0 !important;
+            gap: 12px !important;
+            flex-shrink: 0;
         }
         :fullscreen .action-btn, :-webkit-full-screen .action-btn {
-            font-size: 20px !important;
-            padding: 15px 20px !important;
+            font-size: 18px !important;
+            padding: 11px 16px !important;
         }
 
-        /* Super Over ACTIVE in Fullscreen: Keep exact original Super Over layout & sizes */
         body.so-active:fullscreen .container, body.so-active:-webkit-full-screen .container {
             max-width: 100% !important;
             width: 100% !important;
@@ -129,6 +135,7 @@
             align-items: stretch;
             gap: 6px !important;
             margin: 0 !important;
+            overflow: hidden;
         }
         body.so-active:fullscreen .score-card, body.so-active:-webkit-full-screen .score-card {
             margin-top: 0 !important;
@@ -149,6 +156,7 @@
         body.so-active:fullscreen .teams-row, body.so-active:-webkit-full-screen .teams-row { font-size: 42px !important; margin-bottom: 10px !important; }
         body.so-active:fullscreen .vs-text, body.so-active:-webkit-full-screen .vs-text { font-size: 26px !important; padding: 3px 10px !important; }
         body.so-active:fullscreen .score-number, body.so-active:-webkit-full-screen .score-number { font-size: 128px !important; }
+        body.so-active:fullscreen .innings-text, body.so-active:-webkit-full-screen .innings-text { font-size: 22px !important; }
         body.so-active:fullscreen .overs-text, body.so-active:-webkit-full-screen .overs-text { font-size: 36px !important; }
         body.so-active:fullscreen .crr-text, body.so-active:-webkit-full-screen .crr-text { font-size: 26px !important; }
         body.so-active:fullscreen .target-text, body.so-active:-webkit-full-screen .target-text { font-size: 30px !important; }
@@ -182,9 +190,10 @@
         .run-layout { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .score-number { font-size: 80px; font-weight: bold; line-height: 1; }
         .right-stats { text-align: right; }
+        .innings-text { font-size: 18px; font-weight: bold; color: #FFE082; margin-bottom: 2px; }
         .overs-text { font-size: 24px; font-weight: bold; color: #E8EAF6; }
         .crr-text { font-size: 18px; color: #B2DFDB; }
-        .target-text { font-size: 20px; font-weight: bold; color: #FFCC80; margin-bottom: 3px; }
+        .target-text { font-size: 20px; font-weight: bold; color: #FFCC80; margin-top: 3px; }
         .main-ref-text { font-size: 13px; font-weight: bold; color: #FFE082; margin-top: 5px; background: rgba(0,0,0,0.22); padding: 4px 8px; border-radius: 6px; display: none; white-space: pre-line; }
         
         .over-balls-row { display: flex; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
@@ -262,9 +271,10 @@
                 <span id="runsVal">0</span>/<span id="wicketsVal">0</span>
             </div>
             <div class="right-stats">
-                <div class="target-text" id="targetBar" style="display: none;">Target: 0</div>
+                <div class="innings-text" id="inningsLabel">1st Innings</div>
                 <div class="overs-text" id="oversVal">Overs: 0.0 / 20</div>
                 <div class="crr-text" id="crrVal">CRR: 0.00</div>
+                <div class="target-text" id="targetBar" style="display: none;">Target : 100</div>
                 <div class="main-ref-text" id="mainMatchRef"></div>
             </div>
         </div>
@@ -670,8 +680,8 @@
         let balls = activeData.Balls || 0;
         let overs = activeData.Overs !== undefined ? activeData.Overs : 0;
         let maxOvers = showSuperOverNow ? "1" : (matchData.OversLimit || matchData.oversLimit || "20");
-        let innings = activeData.Innings || 1;
-        let target = activeData.Target || activeData.TargetRuns || 0;
+        let innings = Number(activeData.Innings || 1);
+        let target = Number(activeData.Target || activeData.TargetRuns || 0);
 
         let batTeam = activeData.BatTeam || team1;
         let bowlTeam = batTeam === team1 ? team2 : team1;
@@ -680,6 +690,11 @@
         document.getElementById('bowlTeamName').innerText = bowlTeam.toUpperCase();
         document.getElementById('runsVal').innerText = runs;
         document.getElementById('wicketsVal').innerText = wickets;
+
+        let inn2Started = hasSecondInningsStarted(activeData, showSuperOverNow);
+        let displayInningsNum = inn2Started ? 2 : (innings >= 2 ? 2 : 1);
+        document.getElementById('inningsLabel').innerText = displayInningsNum >= 2 ? "2nd Innings" : "1st Innings";
+
         document.getElementById('oversVal').innerText = `Overs: ${overs}.${balls} / ${maxOvers}`;
 
         let totalOversDecimal = overs + (balls / 6.0);
@@ -700,7 +715,6 @@
         if (ballsRemaining < 0) ballsRemaining = 0;
 
         let maxWicketsAllowed = showSuperOverNow ? 2 : 10;
-        let inn2Started = hasSecondInningsStarted(activeData, showSuperOverNow);
         let isInnings1Break = !isOver && !inn2Started && (i1EndedFlag || ballsBowled >= totalBallsAllowed || wickets >= maxWicketsAllowed);
 
         let isInnings2Ended = inn2Started && (
@@ -744,18 +758,22 @@
             }
         }
 
-        if (runs === 0 && wickets === 0 && overs === 0 && balls === 0 && innings === 1 && target === 0 && !i1EndedFlag && !isOver) {
+        if (target > 0) {
+            targetBar.style.display = 'block';
+            targetBar.innerText = `Target : ${target}`;
+        } else {
             targetBar.style.display = 'none';
+        }
+
+        if (runs === 0 && wickets === 0 && overs === 0 && balls === 0 && innings === 1 && target === 0 && !i1EndedFlag && !isOver) {
             reqBar.style.display = 'none';
         } else if (isInnings1Break) {
             let currentTarget = target > 0 ? target : (runs + 1);
             targetBar.style.display = 'block';
-            targetBar.innerText = `Target: ${currentTarget}`;
+            targetBar.innerText = `Target : ${currentTarget}`;
             reqBar.style.display = 'block';
-            reqBar.innerText = `★ INNINGS BREAK ★\nTarget: ${currentTarget} Runs`;
+            reqBar.innerText = `★ INNINGS BREAK ★\nTarget : ${currentTarget} Runs`;
         } else if (isOver || isInnings2Ended) {
-            targetBar.style.display = 'block';
-            targetBar.innerText = `Target: ${target}`;
             reqBar.style.display = 'block';
             if (showSuperOverNow && isInnings2Tied) {
                 reqBar.innerText = "Super Over Tied! Next Round Starting Soon";
@@ -775,12 +793,9 @@
             let runsNeeded = currentTarget - runs;
             if (runsNeeded < 0) runsNeeded = 0;
 
-            targetBar.style.display = 'block';
-            targetBar.innerText = `Target: ${currentTarget}`;
             reqBar.style.display = 'block';
             reqBar.innerText = `${batTeam} needs ${runsNeeded} runs in ${ballsRemaining} balls`;
         } else {
-            targetBar.style.display = 'none';
             reqBar.style.display = 'none';
         }
 

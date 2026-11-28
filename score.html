@@ -22,6 +22,7 @@
             align-items: center; 
             min-height: 100vh; 
             box-sizing: border-box;
+            font-variant-numeric: tabular-nums;
         }
         .container { 
             max-width: 850px; 
@@ -34,6 +35,7 @@
             transition: all 0.3s ease; 
             border: 1px solid #1e293b;
             box-sizing: border-box;
+            position: relative;
         }
 
         html.fullscreen-active .container, :fullscreen .container, :-webkit-full-screen .container {
@@ -238,14 +240,36 @@
 
         .so-banner { display: none; background: linear-gradient(90deg, #991b1b, #b91c1c); color: #ffffff; border: 1px solid #f87171; border-radius: 8px; padding: 6px 12px; text-align: center; font-size: calc(13px * var(--font-scale)); font-weight: bold; margin-top: 7px; letter-spacing: 0.5px; line-height: 1.25; }
         
-        .score-card { background: linear-gradient(135deg, #0f172a 0%, #172554 60%, #1e3a8a 100%); border: 1.5px solid #3b82f6; border-radius: 16px; padding: 20px 24px; color: #FFFFFF; margin-top: 9px; box-shadow: 0 10px 24px rgba(0,0,0,0.55); }
+        .score-card { background: linear-gradient(135deg, #0f172a 0%, #172554 60%, #1e3a8a 100%); border: 1.5px solid #3b82f6; border-radius: 16px; padding: 20px 24px; color: #FFFFFF; margin-top: 9px; box-shadow: 0 10px 24px rgba(0,0,0,0.55); position: relative; }
         .teams-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: calc(28px * var(--font-scale)); font-weight: bold; }
         .batting-team { color: #facc15; text-shadow: 0 2px 6px rgba(0,0,0,0.65); }
         .bowling-team { color: #f8fafc; text-shadow: 0 2px 6px rgba(0,0,0,0.65); }
         .vs-text { color: #fde047; font-size: calc(18px * var(--font-scale)); background: rgba(15,23,42,0.85); border: 1px solid #64748b; padding: 3px 10px; border-radius: 8px; }
         
-        .run-layout { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .run-layout { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; position: relative; }
         .score-number { font-size: calc(80px * var(--font-scale)); font-weight: bold; line-height: 1; color: #ffffff; text-shadow: 0 3px 10px rgba(0,0,0,0.7); }
+
+        .event-flash-badge {
+            display: none;
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: calc(24px * var(--font-scale));
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+            border: 2px solid #ffffff;
+            animation: flashPop 0.35s ease-out;
+        }
+        .event-flash-four { background: #2563eb; color: #ffffff; }
+        .event-flash-six { background: #7e22ce; color: #fde047; }
+        .event-flash-wicket { background: #dc2626; color: #ffffff; }
+
+        @keyframes flashPop {
+            0% { transform: scale(0.82); opacity: 0.4; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
         .right-stats { text-align: right; }
         .innings-text { font-size: calc(18px * var(--font-scale)); font-weight: bold; color: #fde047; margin-bottom: 2px; }
         .overs-text { font-size: calc(24px * var(--font-scale)); font-weight: bold; color: #ffffff; }
@@ -260,10 +284,14 @@
         
         .divider { height: 2px; background: rgba(255,255,255,0.25); margin: 12px 0; }
         
-        .info-layout { display: flex; justify-content: space-between; font-size: calc(20px * var(--font-scale)); margin-bottom: 10px; color: #ffffff; font-weight: bold; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+        .info-layout { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(20px * var(--font-scale)); margin-bottom: 10px; color: #ffffff; font-weight: bold; text-shadow: 0 1px 4px rgba(0,0,0,0.65); gap: 12px; }
+        .batter-line { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; margin-bottom: 2px; }
+        .batter-striker-active { background: rgba(250, 204, 21, 0.16); border-left: 4px solid #facc15; color: #fef08a; }
+        .striker-dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; display: inline-block; flex-shrink: 0; }
         .bowler-info { text-align: right; color: #fde047; }
         
-        .requirement-bar { background: #090d16; color: #fde047; border: 2px solid #facc15; padding: 12px 14px; border-radius: 10px; text-align: center; font-size: calc(20px * var(--font-scale)); font-weight: bold; margin-top: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); display: none; white-space: pre-line; }
+        .requirement-bar { background: #090d16; color: #fde047; border: 2px solid #facc15; padding: 12px 14px; border-radius: 10px; text-align: center; font-size: calc(20px * var(--font-scale)); font-weight: bold; margin-top: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); display: none; white-space: pre-line; transition: all 0.25s ease; }
+        .requirement-bar-intense { background: #2a0a0a; color: #fef08a; border-color: #f97316; box-shadow: 0 0 18px rgba(249, 115, 22, 0.45); }
         
         .button-row { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
         .action-btn { flex: 1; padding: 11px 10px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; color: #FFFFFF; cursor: pointer; text-align: center; transition: transform 0.1s; line-height: 1.2; }
@@ -332,6 +360,7 @@
             <div class="score-number">
                 <span id="runsVal">0</span>/<span id="wicketsVal">0</span>
             </div>
+            <div class="event-flash-badge" id="eventFlashBadge"></div>
             <div class="right-stats">
                 <div class="innings-text" id="inningsLabel">1st Innings</div>
                 <div class="overs-text" id="oversVal">Overs: 0.0 / 20</div>
@@ -349,7 +378,10 @@
         <div class="divider"></div>
 
         <div class="info-layout">
-            <div id="battersInfo">• Batter 1 - 0(0)<br>• Batter 2 - 0(0)</div>
+            <div id="battersInfo">
+                <div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>Batter 1* - 0(0)</span></div><br>
+                <div class="batter-line"><span>Batter 2 - 0(0)</span></div>
+            </div>
             <div class="bowler-info" id="bowlerInfo">Bowler:<br>Bowler Name (0.0-0)</div>
         </div>
 
@@ -442,6 +474,27 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    let wakeLockSentinel = null;
+    async function requestScreenWakeLock() {
+        try {
+            if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                if (!wakeLockSentinel) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockSentinel.addEventListener('release', () => {
+                        wakeLockSentinel = null;
+                    });
+                }
+            }
+        } catch (err) {}
+    }
+
+    requestScreenWakeLock();
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            requestScreenWakeLock();
+        }
+    });
+
     const FONT_STORAGE_KEY = 'matchbuzz_live_font_scale';
     let currentFontScale = 1.0;
 
@@ -471,6 +524,46 @@
         }
     } catch (e) {
         applyFontScale(1.0);
+    }
+
+    let flashTimer = null;
+    let lastEventSignature = "";
+
+    function triggerEventFlash(type, text) {
+        const badge = document.getElementById('eventFlashBadge');
+        if (!badge) return;
+        badge.className = `event-flash-badge event-flash-${type}`;
+        badge.innerText = text;
+        badge.style.display = 'inline-block';
+
+        if (flashTimer) {
+            clearTimeout(flashTimer);
+        }
+        flashTimer = setTimeout(() => {
+            badge.style.display = 'none';
+        }, 2600);
+    }
+
+    function detectBallEvent(displayBallsStr, runs, wickets, modeKey) {
+        const ballsArr = displayBallsStr ? displayBallsStr.split(',').map(b => b.trim()).filter(Boolean) : [];
+        const latestBall = ballsArr.length > 0 ? ballsArr[ballsArr.length - 1] : "";
+        const signature = `${modeKey}|${runs}|${wickets}|${ballsArr.length}|${latestBall}`;
+
+        if (!lastEventSignature) {
+            lastEventSignature = signature;
+            return;
+        }
+        if (signature === lastEventSignature) return;
+        lastEventSignature = signature;
+
+        if (!latestBall) return;
+        if (latestBall.includes('W') || latestBall.includes('RO')) {
+            triggerEventFlash('wicket', 'WICKET!');
+        } else if (latestBall === '6' || latestBall.startsWith('6')) {
+            triggerEventFlash('six', 'SIX!');
+        } else if (latestBall === '4' || latestBall.startsWith('4')) {
+            triggerEventFlash('four', 'FOUR!');
+        }
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -865,6 +958,8 @@
             targetBar.style.display = 'none';
         }
 
+        reqBar.classList.remove('requirement-bar-intense');
+
         if (runs === 0 && wickets === 0 && overs === 0 && balls === 0 && innings === 1 && target === 0 && !i1EndedFlag && !isOver) {
             reqBar.style.display = 'none';
         } else if (isInnings1Break) {
@@ -892,6 +987,10 @@
             let currentTarget = target > 0 ? target : 0;
             let runsNeeded = currentTarget - runs;
             if (runsNeeded < 0) runsNeeded = 0;
+
+            if (!showSuperOverNow && ballsRemaining > 0 && ballsRemaining <= 12 && (runsNeeded / (ballsRemaining / 6)) >= 9) {
+                reqBar.classList.add('requirement-bar-intense');
+            }
 
             reqBar.style.display = 'block';
             reqBar.innerText = `${batTeam} needs ${runsNeeded} runs in ${ballsRemaining} balls`;
@@ -922,14 +1021,21 @@
             displayBallsStr = previousOverBalls;
         }
 
+        detectBallEvent(displayBallsStr, runs, wickets, showSuperOverNow ? `so_${soInfo.round}` : 'main');
+
         let batStats = activeData.BatsmanStats || {};
         let s1Runs = batStats[striker] ? (batStats[striker].Runs || 0) : 0;
         let s1Balls = batStats[striker] ? (batStats[striker].Balls || 0) : 0;
         let s2Runs = batStats[nonStriker] ? (batStats[nonStriker].Runs || 0) : 0;
         let s2Balls = batStats[nonStriker] ? (batStats[nonStriker].Balls || 0) : 0;
 
-        let p1Line = `• ${striker}${isS1Striker ? '*' : ''} - ${s1Runs}(${s1Balls})`;
-        let p2Line = `• ${nonStriker}${!isS1Striker ? '*' : ''} - ${s2Runs}(${s2Balls})`;
+        const p1Dot = isS1Striker ? '<span class="striker-dot"></span>' : '';
+        const p2Dot = !isS1Striker ? '<span class="striker-dot"></span>' : '';
+        const p1Class = isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+        const p2Class = !isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+
+        let p1Line = `<div class="${p1Class}">${p1Dot}<span>${striker}${isS1Striker ? '*' : ''} - ${s1Runs}(${s1Balls})</span></div>`;
+        let p2Line = `<div class="${p2Class}">${p2Dot}<span>${nonStriker}${!isS1Striker ? '*' : ''} - ${s2Runs}(${s2Balls})</span></div>`;
         document.getElementById('battersInfo').innerHTML = `${p1Line}<br>${p2Line}`;
 
         let bowlStats = activeData.BowlerStats || {};

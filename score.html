@@ -43,85 +43,95 @@
             width: 100% !important;
             height: 100vh !important;
             border-radius: 0 !important;
-            padding: 18px 48px !important;
+            padding: 14px 42px !important;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             align-items: stretch;
-            gap: 10px !important;
+            gap: 8px !important;
             margin: 0 !important;
             overflow: hidden;
         }
         html.fullscreen-active .top-card, :fullscreen .top-card, :-webkit-full-screen .top-card {
-            padding: 12px 20px !important;
+            padding: 10px 18px !important;
+            flex-shrink: 0;
         }
         html.fullscreen-active .top-card h1, :fullscreen .top-card h1, :-webkit-full-screen .top-card h1 {
-            font-size: calc(44px * var(--font-scale)) !important;
+            font-size: calc(42px * var(--font-scale)) !important;
+            line-height: 1.1;
         }
         html.fullscreen-active .top-card h3, :fullscreen .top-card h3, :-webkit-full-screen .top-card h3 {
-            font-size: calc(20px * var(--font-scale)) !important;
+            font-size: calc(19px * var(--font-scale)) !important;
         }
         html.fullscreen-active .score-card, :fullscreen .score-card, :-webkit-full-screen .score-card {
             margin-top: 0 !important;
             margin-bottom: 0 !important;
-            padding: 24px 36px !important;
-            flex: 1;
+            padding: 18px 32px !important;
+            flex: 1 1 auto;
             min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
         html.fullscreen-active .teams-row, :fullscreen .teams-row, :-webkit-full-screen .teams-row {
-            font-size: calc(46px * var(--font-scale)) !important;
-            margin-bottom: 12px !important;
+            font-size: calc(44px * var(--font-scale)) !important;
+            margin-bottom: 10px !important;
+            flex-wrap: wrap;
         }
         html.fullscreen-active .vs-text, :fullscreen .vs-text, :-webkit-full-screen .vs-text {
-            font-size: calc(28px * var(--font-scale)) !important;
+            font-size: calc(26px * var(--font-scale)) !important;
             padding: 4px 14px !important;
         }
         html.fullscreen-active .score-number, :fullscreen .score-number, :-webkit-full-screen .score-number {
-            font-size: calc(156px * var(--font-scale)) !important;
+            font-size: calc(148px * var(--font-scale)) !important;
         }
         html.fullscreen-active .innings-text, :fullscreen .innings-text, :-webkit-full-screen .innings-text {
-            font-size: calc(32px * var(--font-scale)) !important;
+            font-size: calc(30px * var(--font-scale)) !important;
             margin-bottom: 4px !important;
         }
         html.fullscreen-active .overs-text, :fullscreen .overs-text, :-webkit-full-screen .overs-text {
-            font-size: calc(44px * var(--font-scale)) !important;
+            font-size: calc(42px * var(--font-scale)) !important;
         }
         html.fullscreen-active .crr-text, :fullscreen .crr-text, :-webkit-full-screen .crr-text {
-            font-size: calc(32px * var(--font-scale)) !important;
+            font-size: calc(30px * var(--font-scale)) !important;
         }
         html.fullscreen-active .target-text, :fullscreen .target-text, :-webkit-full-screen .target-text {
-            font-size: calc(38px * var(--font-scale)) !important;
+            font-size: calc(36px * var(--font-scale)) !important;
             margin-top: 4px !important;
         }
         html.fullscreen-active .over-label, :fullscreen .over-label, :-webkit-full-screen .over-label {
-            font-size: calc(32px * var(--font-scale)) !important;
+            font-size: calc(30px * var(--font-scale)) !important;
         }
         html.fullscreen-active .ball-circle, :fullscreen .ball-circle, :-webkit-full-screen .ball-circle {
-            width: calc(62px * var(--font-scale)) !important;
-            height: calc(62px * var(--font-scale)) !important;
-            font-size: calc(28px * var(--font-scale)) !important;
+            width: calc(58px * var(--font-scale)) !important;
+            height: calc(58px * var(--font-scale)) !important;
+            font-size: calc(26px * var(--font-scale)) !important;
         }
         html.fullscreen-active .divider, :fullscreen .divider, :-webkit-full-screen .divider {
-            margin: 14px 0 !important;
+            margin: 12px 0 !important;
+            flex-shrink: 0;
         }
         html.fullscreen-active .info-layout, :fullscreen .info-layout, :-webkit-full-screen .info-layout {
-            font-size: calc(38px * var(--font-scale)) !important;
+            font-size: calc(36px * var(--font-scale)) !important;
             margin-bottom: 8px !important;
         }
         html.fullscreen-active .requirement-bar, :fullscreen .requirement-bar, :-webkit-full-screen .requirement-bar {
-            font-size: calc(36px * var(--font-scale)) !important;
-            padding: 14px 20px !important;
+            font-size: calc(34px * var(--font-scale)) !important;
+            padding: 12px 18px !important;
             border-width: 2.5px !important;
-            margin-top: 10px !important;
+            margin-top: 8px !important;
         }
         html.fullscreen-active .button-row, :fullscreen .button-row, :-webkit-full-screen .button-row {
             margin-top: 0 !important;
             gap: 12px !important;
             flex-shrink: 0;
+            position: relative;
+            z-index: 50;
+            background: #070b14;
+            padding-top: 4px;
         }
         html.fullscreen-active .action-btn, :fullscreen .action-btn, :-webkit-full-screen .action-btn {
             font-size: 18px !important;
@@ -168,9 +178,11 @@
         :-webkit-full-screen body.so-active .score-card {
             margin-top: 2px !important;
             margin-bottom: 2px !important;
-            padding: 12px 22px !important;
-            flex: 1;
+            padding: 10px 22px !important;
+            flex: 1 1 auto;
             min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-evenly;
@@ -222,7 +234,15 @@
         :-webkit-full-screen body.so-active .requirement-bar { font-size: calc(20px * var(--font-scale)) !important; padding: 6px 12px !important; border-width: 2px !important; margin-top: 2px !important; line-height: 1.15 !important; }
         html.fullscreen-active body.so-active .button-row,
         :fullscreen body.so-active .button-row,
-        :-webkit-full-screen body.so-active .button-row { margin-top: 0 !important; gap: 10px !important; flex-shrink: 0; }
+        :-webkit-full-screen body.so-active .button-row {
+            margin-top: 0 !important;
+            gap: 10px !important;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 50;
+            background: #070b14;
+            padding-top: 4px;
+        }
         html.fullscreen-active body.so-active .action-btn,
         :fullscreen body.so-active .action-btn,
         :-webkit-full-screen body.so-active .action-btn { font-size: 15px !important; padding: 8px 12px !important; }
@@ -240,7 +260,7 @@
 
         .so-banner { display: none; background: linear-gradient(90deg, #7f1d1d, #b91c1c); color: #ffffff; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 6px 12px; text-align: center; font-size: calc(13px * var(--font-scale)); font-weight: bold; margin-top: 7px; letter-spacing: 0.5px; line-height: 1.25; }
         
-        .score-card { background: linear-gradient(145deg, #070b14 0%, #0d1526 55%, #13213c 100%); border: 2px solid #60a5fa; border-radius: 16px; padding: 20px 24px; color: #FFFFFF; margin-top: 9px; box-shadow: 0 12px 28px rgba(0,0,0,0.75); position: relative; transition: border-color 0.25s ease, background 0.25s ease; }
+        .score-card { background: linear-gradient(145deg, #070b14 0%, #0d1526 55%, #13213c 100%); border: 2px solid #60a5fa; border-radius: 16px; padding: 20px 24px; color: #FFFFFF; margin-top: 9px; box-shadow: 0 12px 28px rgba(0,0,0,0.75); position: relative; transition: border-color 0.25s ease, background 0.25s ease; overflow: hidden; }
         .score-card.so-card-theme { background: linear-gradient(145deg, #0c0608 0%, #1f0a10 55%, #300f18 100%); border-color: #f87171; }
 
         .teams-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: calc(26px * var(--font-scale)); font-weight: bold; gap: 10px; }
@@ -248,7 +268,7 @@
         .bowling-team { color: #ffffff; background: rgba(148, 163, 184, 0.16); border: 1.5px solid #94a3b8; padding: 4px 14px; border-radius: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
         .vs-text { color: #fde047; font-size: calc(18px * var(--font-scale)); background: #03050a; border: 1.5px solid #64748b; padding: 4px 12px; border-radius: 8px; flex-shrink: 0; }
         
-        .run-layout { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; position: relative; }
+        .run-layout { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; position: relative; gap: 12px; }
         .score-number { font-size: calc(80px * var(--font-scale)); font-weight: bold; line-height: 1; color: #ffffff; text-shadow: 0 4px 14px rgba(0,0,0,0.9); }
 
         .event-flash-badge {
@@ -296,17 +316,17 @@
         .requirement-bar { background: #03050a; color: #fde047; border: 2.5px solid #facc15; padding: 12px 14px; border-radius: 10px; text-align: center; font-size: calc(20px * var(--font-scale)); font-weight: bold; margin-top: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.75); display: none; white-space: pre-line; transition: all 0.25s ease; }
         .requirement-bar-intense { background: #1c0505; color: #fef08a; border-color: #fb923c; box-shadow: 0 0 20px rgba(251, 146, 60, 0.55); }
         
-        .button-row { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+        .button-row { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; position: relative; z-index: 50; flex-shrink: 0; }
         .action-btn { flex: 1; padding: 11px 10px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; color: #FFFFFF; cursor: pointer; text-align: center; transition: transform 0.1s; line-height: 1.2; }
         .action-btn:hover { transform: translateY(-1px); }
         .btn-scorecard { background: #1d4ed8; border: 1px solid #60a5fa; }
         .btn-fullscreen { background: #1e293b; border: 1px solid #64748b; }
         .btn-back { background: #15803d; border: 1px solid #4ade80; }
 
-        .font-adjust-group { display: flex; align-items: center; gap: 4px; background: #0f172a; border: 1px solid #475569; border-radius: 10px; padding: 4px 6px; flex-shrink: 0; }
-        .font-step-btn { width: 28px; height: 28px; border: 1px solid #64748b; border-radius: 6px; background: #1e293b; color: #fde047; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
+        .font-adjust-group { display: flex; align-items: center; gap: 4px; background: #0f172a; border: 1.5px solid #64748b; border-radius: 10px; padding: 4px 6px; flex-shrink: 0; position: relative; z-index: 60; }
+        .font-step-btn { width: 32px; height: 32px; border: 1px solid #94a3b8; border-radius: 6px; background: #1e293b; color: #fde047; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; pointer-events: auto; }
         .font-step-btn:hover { background: #334155; }
-        .font-scale-label { font-size: 11px; font-weight: bold; color: #e2e8f0; min-width: 34px; text-align: center; user-select: none; }
+        .font-scale-label { font-size: 12px; font-weight: bold; color: #e2e8f0; min-width: 38px; text-align: center; user-select: none; }
 
         .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.9); overflow-y: auto; padding: 10px; box-sizing: border-box; }
         .modal-content { background: #070b14; border: 1.5px solid #475569; color: white; border-radius: 16px; width: 98%; max-width: 1100px; margin: 14px auto; padding: 20px; position: relative; box-sizing: border-box; }

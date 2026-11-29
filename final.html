@@ -5,34 +5,218 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MatchBuzz: Grand Final</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #FFF3E0; margin: 0; padding: 20px; }
-        .container { max-width: 900px; margin: auto; padding-bottom: 30px; }
-        .nav-buttons { display: flex; gap: 20px; align-items: center; margin-bottom: 10px; }
-        .back-btn { background: transparent; color: #0D47A1; border: none; font-size: 26px; font-weight: bold; cursor: pointer; margin-left: -5px; padding: 0; }
-        .extra-nav-btn { background: transparent; color: #0D47A1; border: 1px solid #000000; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; }
-        .btn-sm { padding: 6px 28px; }
-        .tour-banner { background: linear-gradient(to bottom, #0D47A1, #1A237E); border: 3px solid #FFD700; border-radius: 16px; padding: 25px 30px; text-align: center; margin-bottom: 20px; }
-        .tour-badge { color: #FFD700; font-size: 16px; font-weight: bold; margin-bottom: 5px; }
-        .tour-banner h2 { margin: 0; color: #FFFFFF; font-size: 21px; }
-        .page-title { text-align: center; color: #E65100; font-size: 22px; font-weight: bold; margin-bottom: 20px; }
-        
-        .card { background: #FFFFFF; border: 2px solid #FFD700; border-radius: 16px; padding: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
-        .match-title { color: #E65100; font-size: 13px; font-weight: bold; margin-bottom: 10px; }
-        
-        .winner-banner { background: linear-gradient(to right, #FF8F00, #FFD54F); border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 15px; }
-        .winner-label { color: #3E2723; font-size: 12px; font-weight: bold; margin-bottom: 5px; }
-        .winner-name { color: #1A237E; font-size: 22px; font-weight: bold; margin: 0; }
-        
-        .team-box { background: #FFF3E0; border: 1px solid #FFE082; border-radius: 12px; padding: 20px; text-align: center; color: #1A237E; font-size: 18px; font-weight: bold; margin: 5px 0; }
-        .vs-text { text-align: center; color: #D32F2F; font-size: 13px; font-weight: bold; margin: 5px 0; }
-        
-        .action-btn { width: 100%; border: none; border-radius: 12px; padding: 20px; font-size: 13px; font-weight: bold; color: #FFFFFF; cursor: pointer; margin-top: 15px; text-align: center; }
+        :root {
+            --font-scale: 1;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #03050a;
+            margin: 0;
+            padding: 12px;
+            color: #ffffff;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding-bottom: 30px;
+        }
+        .top-controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .back-btn {
+            background: #0d1526;
+            color: #fde047;
+            border: 2px solid #facc15;
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: calc(15px * var(--font-scale));
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .back-btn:hover {
+            background: #13213c;
+        }
+        .extra-nav-btn {
+            background: #0d1526;
+            color: #ffffff;
+            border: 2px solid #facc15;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: calc(14px * var(--font-scale));
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .extra-nav-btn:hover {
+            background: #13213c;
+        }
+        .btn-sm {
+            padding: 8px 24px;
+        }
+        .font-adjust-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #0f172a;
+            border: 1.5px solid #facc15;
+            border-radius: 10px;
+            padding: 4px 6px;
+            flex-shrink: 0;
+        }
+        .font-step-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #fde047;
+            border-radius: 6px;
+            background: #1e293b;
+            color: #fde047;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            padding: 0;
+        }
+        .font-step-btn:hover {
+            background: #334155;
+        }
+        .font-scale-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #fde047;
+            min-width: 42px;
+            text-align: center;
+            user-select: none;
+        }
+        .tour-banner {
+            background: linear-gradient(180deg, #0d1526, #13213c);
+            border: 3px solid #facc15;
+            border-radius: 18px;
+            padding: 18px 22px;
+            text-align: center;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 22px rgba(250, 204, 21, 0.16);
+        }
+        .tour-badge {
+            color: #fde047;
+            font-size: calc(16px * var(--font-scale));
+            font-weight: bold;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        .tour-banner h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: calc(36px * var(--font-scale));
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .page-title {
+            text-align: center;
+            color: #fde047;
+            font-size: calc(32px * var(--font-scale));
+            font-weight: bold;
+            margin-bottom: 26px;
+            letter-spacing: 0.5px;
+        }
+
+        .card {
+            background: #070b14;
+            border: 3px solid #facc15;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .match-title {
+            color: #fde047;
+            font-size: calc(22px * var(--font-scale));
+            font-weight: bold;
+            padding: 0;
+            margin: 0 0 6px 0;
+            line-height: 1.15;
+        }
+
+        .winner-banner {
+            background: #064e3b;
+            border-radius: 14px;
+            padding: 18px 20px;
+            text-align: center;
+            margin-bottom: 18px;
+            border: 3px solid #fde047;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+        }
+        .winner-label {
+            color: #fde047;
+            font-size: calc(18px * var(--font-scale));
+            font-weight: bold;
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .winner-name {
+            color: #ffffff;
+            font-size: calc(32px * var(--font-scale));
+            font-weight: 900;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .team-box {
+            background: #0d1526;
+            border: 2px solid #facc15;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            color: #ffffff;
+            font-size: calc(26px * var(--font-scale));
+            font-weight: bold;
+            margin: 4px 0;
+        }
+        .vs-text {
+            text-align: center;
+            color: #fde047;
+            font-size: calc(20px * var(--font-scale));
+            font-weight: bold;
+            margin: 8px 0;
+            letter-spacing: 1px;
+        }
+
+        .action-btn {
+            width: 100%;
+            border: 2px solid #ffffff;
+            border-radius: 12px;
+            padding: 18px;
+            font-size: calc(20px * var(--font-scale));
+            font-weight: bold;
+            color: #ffffff;
+            cursor: pointer;
+            margin-top: 18px;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
 
 <div class="container" id="mainContainer">
-    <div style="text-align: center; color: #666; padding: 40px;">Loading Grand Final...</div>
+    <div style="text-align: center; color: #e2e8f0; padding: 40px; font-size: 24px; font-weight: bold;">Loading Grand Final...</div>
 </div>
 
 <script type="module">
@@ -51,6 +235,34 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+
+    const FONT_STORAGE_KEY = 'matchbuzz_final_font_scale';
+    let currentFontScale = 1.0;
+
+    function applyFontScale(scale) {
+        const clamped = Math.min(1.6, Math.max(0.6, Number(scale.toFixed(2))));
+        currentFontScale = clamped;
+        document.documentElement.style.setProperty('--font-scale', String(clamped));
+        const labelEl = document.getElementById('fontScaleLabel');
+        if (labelEl) {
+            labelEl.innerText = `${Math.round(clamped * 100)}%`;
+        }
+        try {
+            localStorage.setItem(FONT_STORAGE_KEY, String(clamped));
+        } catch (e) {}
+    }
+
+    window.adjustFontScale = function(delta) {
+        applyFontScale(currentFontScale + delta);
+    };
+
+    try {
+        const savedScale = parseFloat(localStorage.getItem(FONT_STORAGE_KEY));
+        if (!Number.isNaN(savedScale)) {
+            currentFontScale = Math.min(1.6, Math.max(0.6, Number(savedScale.toFixed(2))));
+            document.documentElement.style.setProperty('--font-scale', String(currentFontScale));
+        }
+    } catch (e) {}
 
     const urlParams = new URLSearchParams(window.location.search);
     const tourKey = urlParams.get('tour') || 'Tour_0';
@@ -89,6 +301,9 @@
         let isOver = matchData.IsOver || false;
         let hasStarted = matchData.Runs !== undefined || matchData.BatTeam || isOver;
 
+        let topControlsRow = document.createElement('div');
+        topControlsRow.className = 'top-controls-row';
+
         let navContainer = document.createElement('div');
         navContainer.className = 'nav-buttons';
 
@@ -110,7 +325,36 @@
         btnLive.onclick = () => window.location.href = 'index.html';
         navContainer.appendChild(btnLive);
 
-        container.appendChild(navContainer);
+        let fontGroup = document.createElement('div');
+        fontGroup.className = 'font-adjust-group';
+        fontGroup.title = 'Font Size';
+
+        let btnDec = document.createElement('button');
+        btnDec.type = 'button';
+        btnDec.className = 'font-step-btn';
+        btnDec.id = 'fontDecBtn';
+        btnDec.innerText = '-';
+        btnDec.onclick = () => window.adjustFontScale(-0.05);
+
+        let scaleLabel = document.createElement('span');
+        scaleLabel.className = 'font-scale-label';
+        scaleLabel.id = 'fontScaleLabel';
+        scaleLabel.innerText = `${Math.round(currentFontScale * 100)}%`;
+
+        let btnInc = document.createElement('button');
+        btnInc.type = 'button';
+        btnInc.className = 'font-step-btn';
+        btnInc.id = 'fontIncBtn';
+        btnInc.innerText = '+';
+        btnInc.onclick = () => window.adjustFontScale(0.05);
+
+        fontGroup.appendChild(btnDec);
+        fontGroup.appendChild(scaleLabel);
+        fontGroup.appendChild(btnInc);
+
+        topControlsRow.appendChild(navContainer);
+        topControlsRow.appendChild(fontGroup);
+        container.appendChild(topControlsRow);
 
         let tourBanner = document.createElement('div');
         tourBanner.className = 'tour-banner';
@@ -144,13 +388,13 @@
             </div>
         `;
 
-        let btnBg = '#78909C';
+        let btnBg = '#475569';
         let btnText = 'ENTER SCORE BOARD (Not started)';
         if (winner || isOver) {
-            btnBg = '#E65100';
+            btnBg = '#15803d';
             btnText = 'MATCH SUMMARY';
         } else if (hasStarted) {
-            btnBg = '#C2185B';
+            btnBg = '#be185d';
             btnText = 'WATCH LIVE';
         }
 

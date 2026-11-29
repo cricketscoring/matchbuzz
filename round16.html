@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MatchBuzz: Round of 16</title>
     <style>
+        :root {
+            --font-scale: 1;
+        }
         body {
             font-family: Arial, sans-serif;
             background: #03050a;
@@ -17,6 +20,14 @@
             margin: auto;
             padding-bottom: 30px;
         }
+        .top-controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
         .back-btn {
             background: #0d1526;
             color: #fde047;
@@ -26,10 +37,46 @@
             font-size: 15px;
             font-weight: bold;
             cursor: pointer;
-            margin-bottom: 12px;
         }
         .back-btn:hover {
             background: #13213c;
+        }
+        .font-adjust-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #0f172a;
+            border: 1.5px solid #64748b;
+            border-radius: 10px;
+            padding: 4px 6px;
+            flex-shrink: 0;
+        }
+        .font-step-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            background: #1e293b;
+            color: #fde047;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            padding: 0;
+        }
+        .font-step-btn:hover {
+            background: #334155;
+        }
+        .font-scale-label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #e2e8f0;
+            min-width: 42px;
+            text-align: center;
+            user-select: none;
         }
         .tour-banner {
             background: linear-gradient(180deg, #0d1526, #13213c);
@@ -43,14 +90,14 @@
         .tour-banner h2 {
             margin: 0;
             color: #ffffff;
-            font-size: 36px;
+            font-size: calc(36px * var(--font-scale));
             font-weight: bold;
             letter-spacing: 1px;
         }
         .page-title {
             text-align: center;
             color: #fde047;
-            font-size: 32px;
+            font-size: calc(32px * var(--font-scale));
             font-weight: bold;
             margin-bottom: 26px;
             grid-column: 1 / -1;
@@ -82,9 +129,11 @@
         }
         .match-title {
             color: #93c5fd;
-            font-size: 22px;
+            font-size: calc(22px * var(--font-scale));
             font-weight: bold;
-            margin-bottom: 14px;
+            padding: 0;
+            margin: 0 0 6px 0;
+            line-height: 1.15;
         }
 
         .winner-banner {
@@ -98,7 +147,7 @@
         }
         .winner-label {
             color: #fde047;
-            font-size: 18px;
+            font-size: calc(18px * var(--font-scale));
             font-weight: bold;
             margin-bottom: 6px;
             letter-spacing: 2px;
@@ -106,7 +155,7 @@
         }
         .winner-name {
             color: #ffffff;
-            font-size: 32px;
+            font-size: calc(32px * var(--font-scale));
             font-weight: 900;
             margin: 0;
             text-transform: uppercase;
@@ -120,14 +169,14 @@
             padding: 12px;
             text-align: center;
             color: #ffffff;
-            font-size: 26px;
+            font-size: calc(26px * var(--font-scale));
             font-weight: bold;
             margin: 4px 0;
         }
         .vs-text {
             text-align: center;
             color: #fde047;
-            font-size: 20px;
+            font-size: calc(20px * var(--font-scale));
             font-weight: bold;
             margin: 8px 0;
             letter-spacing: 1px;
@@ -137,7 +186,7 @@
             border: 2px solid #ffffff;
             border-radius: 12px;
             padding: 18px;
-            font-size: 20px;
+            font-size: calc(20px * var(--font-scale));
             font-weight: bold;
             color: #ffffff;
             cursor: pointer;
@@ -149,7 +198,7 @@
             border: 2.5px solid #fde047;
             border-radius: 18px;
             padding: 26px;
-            font-size: 24px;
+            font-size: calc(24px * var(--font-scale));
             font-weight: bold;
             color: #ffffff;
             cursor: pointer;
@@ -180,6 +229,34 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    const FONT_STORAGE_KEY = 'matchbuzz_r16_font_scale';
+    let currentFontScale = 1.0;
+
+    function applyFontScale(scale) {
+        const clamped = Math.min(1.6, Math.max(0.6, Number(scale.toFixed(2))));
+        currentFontScale = clamped;
+        document.documentElement.style.setProperty('--font-scale', String(clamped));
+        const labelEl = document.getElementById('fontScaleLabel');
+        if (labelEl) {
+            labelEl.innerText = `${Math.round(clamped * 100)}%`;
+        }
+        try {
+            localStorage.setItem(FONT_STORAGE_KEY, String(clamped));
+        } catch (e) {}
+    }
+
+    window.adjustFontScale = function(delta) {
+        applyFontScale(currentFontScale + delta);
+    };
+
+    try {
+        const savedScale = parseFloat(localStorage.getItem(FONT_STORAGE_KEY));
+        if (!Number.isNaN(savedScale)) {
+            currentFontScale = Math.min(1.6, Math.max(0.6, Number(savedScale.toFixed(2))));
+            document.documentElement.style.setProperty('--font-scale', String(currentFontScale));
+        }
+    } catch (e) {}
+
     const urlParams = new URLSearchParams(window.location.search);
     const tourKey = urlParams.get('tour') || 'Tour_0';
 
@@ -197,11 +274,44 @@
             matches = data.Matches || {};
         }
 
+        let topControlsRow = document.createElement('div');
+        topControlsRow.className = 'top-controls-row';
+
         let btnBack = document.createElement('button');
         btnBack.className = 'back-btn';
         btnBack.innerHTML = '← Back';
         btnBack.onclick = () => window.location.href = 'index.html';
-        container.appendChild(btnBack);
+
+        let fontGroup = document.createElement('div');
+        fontGroup.className = 'font-adjust-group';
+        fontGroup.title = 'Font Size';
+
+        let btnDec = document.createElement('button');
+        btnDec.type = 'button';
+        btnDec.className = 'font-step-btn';
+        btnDec.id = 'fontDecBtn';
+        btnDec.innerText = '-';
+        btnDec.onclick = () => window.adjustFontScale(-0.05);
+
+        let scaleLabel = document.createElement('span');
+        scaleLabel.className = 'font-scale-label';
+        scaleLabel.id = 'fontScaleLabel';
+        scaleLabel.innerText = `${Math.round(currentFontScale * 100)}%`;
+
+        let btnInc = document.createElement('button');
+        btnInc.type = 'button';
+        btnInc.className = 'font-step-btn';
+        btnInc.id = 'fontIncBtn';
+        btnInc.innerText = '+';
+        btnInc.onclick = () => window.adjustFontScale(0.05);
+
+        fontGroup.appendChild(btnDec);
+        fontGroup.appendChild(scaleLabel);
+        fontGroup.appendChild(btnInc);
+
+        topControlsRow.appendChild(btnBack);
+        topControlsRow.appendChild(fontGroup);
+        container.appendChild(topControlsRow);
 
         let tourBanner = document.createElement('div');
         tourBanner.className = 'tour-banner';

@@ -845,10 +845,10 @@
         }
 
         if (modalOpen) {
-            if (keyLower === 'w' || keyLower === 'e') {
+            if (keyLower === 'q' || keyLower === 'w' || keyLower === 'e') {
                 event.preventDefault();
                 modal.scrollTop = Math.max(0, modal.scrollTop - 120);
-            } else if (keyLower === 'z' || keyLower === 'x') {
+            } else if (keyLower === 'z' || keyLower === 'x' || keyLower === 'c') {
                 event.preventDefault();
                 modal.scrollTop = modal.scrollTop + 120;
             } else if (event.key === '1') {

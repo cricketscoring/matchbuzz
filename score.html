@@ -1333,21 +1333,49 @@
             summaryMsgEl.innerText = "";
         }
 
+        let striker = sourceData.Striker || "";
+        let nonStriker = sourceData.NonStriker || "";
+        let isCurrentInningsActive = (currentActiveInnings === (inn2Started ? 2 : 1)) && !isOver && !i1Ended;
+
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
         if (batStats && Object.keys(batStats).length > 0) {
-            for (let [name, st] of Object.entries(batStats)) {
+            const entries = Object.entries(batStats);
+            const fallbackNotOutNames = [];
+
+            if (!isCurrentInningsActive) {
+                for (let i = entries.length - 1; i >= 0 && fallbackNotOutNames.length < 2; i--) {
+                    const [bName, bSt] = entries[i];
+                    const bIsOut = bSt.Out !== undefined ? Boolean(bSt.Out) : Boolean(bSt.isOut || false);
+                    if (!bIsOut) {
+                        fallbackNotOutNames.push(bName);
+                    }
+                }
+            }
+
+            for (let [name, st] of entries) {
                 let r = st.Runs || st.runs || 0;
                 let b = st.Balls || st.balls || 0;
                 let fours = st.Fours || st.fours || 0;
                 let sixes = st.Sixes || st.sixes || 0;
-                let isOut = st.Out !== undefined ? st.Out : (st.isOut || false);
+                let isOut = st.Out !== undefined ? Boolean(st.Out) : Boolean(st.isOut || false);
 
-                let isNotOut = !isOut;
-                let displayName = isNotOut ? `${name}*` : name;
+                let markNotOut = false;
+                if (!isOut) {
+                    if (isCurrentInningsActive) {
+                        markNotOut = (name === striker || name === nonStriker);
+                    } else {
+                        const hasExplicitPair = Boolean(striker || nonStriker);
+                        markNotOut = hasExplicitPair
+                            ? (name === striker || name === nonStriker)
+                            : fallbackNotOutNames.includes(name);
+                    }
+                }
+
+                let displayName = markNotOut ? `${name}*` : name;
 
                 let row = document.createElement('div');
-                row.className = isNotOut ? 'sc-table-row sc-notout-highlight' : 'sc-table-row';
+                row.className = markNotOut ? 'sc-table-row sc-notout-highlight' : 'sc-table-row';
                 row.innerHTML = `
                     <div style="flex: 2; text-align: left;">${displayName}</div>
                     <div style="flex: 0.8; text-align: center;">${r}</div>

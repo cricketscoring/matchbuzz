@@ -356,11 +356,38 @@
         .sc-mini-main-val { font-size: 13px; font-weight: bold; color: #FFFFFF; white-space: pre-line; }
 
         .sc-table-card { background: #0d1526; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
-        .sc-table-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1e293b; font-size: 22px; color: #ffffff; }
+        .sc-table-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid #1e293b; font-size: 22px; color: #ffffff; }
+        .sc-table-row.sc-notout-highlight {
+            background: rgba(250, 204, 21, 0.16);
+            border-left: 4px solid #facc15;
+            border-radius: 6px;
+            color: #fef08a;
+            font-weight: bold;
+        }
         .sc-table-header { font-weight: bold; color: #fde047; border-bottom: 2px solid #475569; font-size: 24px !important; }
+
+        .local-video-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #03050a;
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+        .local-video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #03050a;
+        }
     </style>
 </head>
 <body>
+
+<div class="local-video-overlay" id="localVideoOverlay">
+    <video class="local-video-player" id="localVideoPlayer" playsinline></video>
+</div>
 
 <div class="container" id="mainContainer">
     <div class="top-card">
@@ -552,6 +579,50 @@
         applyFontScale(1.0);
     }
 
+    function isLocalMatchBuzzApp() {
+        return window.location.protocol === 'file:' || Boolean(window.process && window.process.versions && window.process.versions.electron);
+    }
+
+    let lastPlayedVideoKey = "";
+
+    function playLocalEventVideo(eventType, uniqueKey) {
+        if (!isLocalMatchBuzzApp()) return;
+        const playKey = `${eventType}|${uniqueKey}`;
+        if (playKey === lastPlayedVideoKey) return;
+        lastPlayedVideoKey = playKey;
+
+        const videoSources = {
+            four: './videos/four.mp4',
+            wicket: './videos/wicket.mp4'
+        };
+        const chosenSrc = videoSources[eventType];
+        if (!chosenSrc) return;
+
+        const overlay = document.getElementById('localVideoOverlay');
+        const videoEl = document.getElementById('localVideoPlayer');
+        if (!overlay || !videoEl) return;
+
+        const hideVideoOverlay = () => {
+            videoEl.pause();
+            videoEl.removeAttribute('src');
+            videoEl.load();
+            overlay.style.display = 'none';
+        };
+
+        videoEl.onended = hideVideoOverlay;
+        videoEl.onerror = hideVideoOverlay;
+
+        videoEl.muted = false;
+        videoEl.src = chosenSrc;
+        overlay.style.display = 'flex';
+        videoEl.currentTime = 0;
+
+        videoEl.play().catch(() => {
+            videoEl.muted = true;
+            videoEl.play().catch(hideVideoOverlay);
+        });
+    }
+
     let flashTimer = null;
     let lastEventSignature = "";
 
@@ -585,10 +656,12 @@
         if (!latestBall) return;
         if (latestBall.includes('W') || latestBall.includes('RO')) {
             triggerEventFlash('wicket', 'WICKET!');
+            playLocalEventVideo('wicket', signature);
         } else if (latestBall === '6' || latestBall.startsWith('6')) {
             triggerEventFlash('six', 'SIX!');
         } else if (latestBall === '4' || latestBall.startsWith('4')) {
             triggerEventFlash('four', 'FOUR!');
+            playLocalEventVideo('four', signature);
         }
     }
 
@@ -1328,7 +1401,7 @@
 
         let striker = sourceData.Striker || "";
         let nonStriker = sourceData.NonStriker || "";
-        let isCurrentInningsActive = (currentActiveInnings === (inn2Started ? 2 : 1)) && !isOver && !i1Ended;
+        let keepNotOutMarker = !isOver;
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
@@ -1340,13 +1413,11 @@
                 let sixes = st.Sixes || st.sixes || 0;
                 let isOut = st.Out !== undefined ? st.Out : (st.isOut || false);
 
-                let displayName = name;
-                if (!isOut && isCurrentInningsActive && (name === striker || name === nonStriker)) {
-                    displayName += "*";
-                }
+                let isNotOutPair = !isOut && keepNotOutMarker && (name === striker || name === nonStriker);
+                let displayName = isNotOutPair ? `${name}*` : name;
 
                 let row = document.createElement('div');
-                row.className = 'sc-table-row';
+                row.className = isNotOutPair ? 'sc-table-row sc-notout-highlight' : 'sc-table-row';
                 row.innerHTML = `
                     <div style="flex: 2; text-align: left;">${displayName}</div>
                     <div style="flex: 0.8; text-align: center;">${r}</div>

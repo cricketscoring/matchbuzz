@@ -313,6 +313,7 @@
         .info-layout { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(20px * var(--font-scale)); margin-bottom: 10px; color: #ffffff; font-weight: bold; text-shadow: 0 1px 4px rgba(0,0,0,0.8); gap: 12px; }
         .batter-line { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; margin-bottom: 2px; }
         .batter-striker-active { background: rgba(250, 204, 21, 0.18); border-left: 4px solid #facc15; color: #fef08a; }
+        .batter-out-tag { color: #f87171; font-size: calc(14px * var(--font-scale)); font-weight: bold; margin-left: 4px; }
         .striker-dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; display: inline-block; flex-shrink: 0; }
         .bowler-info { text-align: right; color: #fde047; }
         
@@ -688,6 +689,79 @@
         return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Overs}.${i1Balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
     }
 
+    function resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinished) {
+        const result = new Set();
+        if (!batStats || typeof batStats !== 'object') return result;
+
+        const entries = Object.entries(batStats);
+        if (entries.length === 0) return result;
+
+        const explicitNotOut = [];
+        for (const [bName, bSt] of entries) {
+            if (!bSt || typeof bSt !== 'object') continue;
+            const flagOut = bSt.Out !== undefined ? bSt.Out : (bSt.isOut !== undefined ? bSt.isOut : (bSt.out !== undefined ? bSt.out : null));
+            if (flagOut === false) {
+                explicitNotOut.push(bName);
+            }
+        }
+
+        const pairCandidates = [];
+        if (striker && batStats[striker]) pairCandidates.push(striker);
+        if (nonStriker && batStats[nonStriker] && !pairCandidates.includes(nonStriker)) pairCandidates.push(nonStriker);
+
+        const nonOutPool = explicitNotOut.length > 0
+            ? explicitNotOut
+            : entries
+                .filter(([, bSt]) => {
+                    if (!bSt || typeof bSt !== 'object') return false;
+                    const flagOut = bSt.Out !== undefined ? bSt.Out : (bSt.isOut !== undefined ? bSt.isOut : (bSt.out !== undefined ? bSt.out : null));
+                    return flagOut !== true;
+                })
+                .map(([bName]) => bName);
+
+        const filteredPool = pairCandidates.filter(name => nonOutPool.includes(name));
+        let activeCandidates = filteredPool.length > 0 ? filteredPool : nonOutPool;
+
+        if (!isInningsFinished) {
+            if (filteredPool.length > 0) {
+                filteredPool.forEach(n => result.add(n));
+            } else {
+                activeCandidates.slice(-2).forEach(n => result.add(n));
+            }
+            return result;
+        }
+
+        if (isAllOut) {
+            if (activeCandidates.length > 1) {
+                let survivor = null;
+                if (striker && nonStriker && activeCandidates.includes(striker) && activeCandidates.includes(nonStriker)) {
+                    survivor = isS1Striker ? nonStriker : striker;
+                } else {
+                    for (let i = entries.length - 1; i >= 0; i--) {
+                        const [bName] = entries[i];
+                        if (activeCandidates.includes(bName)) {
+                            survivor = bName;
+                            break;
+                        }
+                    }
+                }
+                if (survivor) {
+                    result.add(survivor);
+                }
+            } else if (activeCandidates.length === 1) {
+                result.add(activeCandidates[0]);
+            }
+            return result;
+        }
+
+        if (filteredPool.length > 0) {
+            filteredPool.slice(0, 2).forEach(n => result.add(n));
+        } else {
+            activeCandidates.slice(-2).forEach(n => result.add(n));
+        }
+        return result;
+    }
+
     const modal = document.getElementById('scorecardModal');
     const scorecardBtn = document.getElementById('scorecardBtn');
     const closeModalBtn = document.getElementById('closeModalBtn');
@@ -1032,12 +1106,13 @@
         if (ballsRemaining < 0) ballsRemaining = 0;
 
         let maxWicketsAllowed = showSuperOverNow ? 2 : 10;
-        let isInnings1Break = !isOver && !inn2Started && (i1EndedFlag || ballsBowled >= totalBallsAllowed || wickets >= maxWicketsAllowed);
+        let isAllOut = wickets >= maxWicketsAllowed;
+        let isInnings1Break = !isOver && !inn2Started && (i1EndedFlag || ballsBowled >= totalBallsAllowed || isAllOut);
 
         let isInnings2Ended = inn2Started && (
             isOver ||
             ballsRemaining <= 0 ||
-            wickets >= maxWicketsAllowed ||
+            isAllOut ||
             (target > 0 && runs >= target)
         );
         let isInnings2Tied = isInnings2Ended && (target > 0) && (runs === target - 1);
@@ -1153,14 +1228,38 @@
         let s2Runs = batStats[nonStriker] ? (batStats[nonStriker].Runs || 0) : 0;
         let s2Balls = batStats[nonStriker] ? (batStats[nonStriker].Balls || 0) : 0;
 
-        const p1Dot = isS1Striker ? '<span class="striker-dot"></span>' : '';
-        const p2Dot = !isS1Striker ? '<span class="striker-dot"></span>' : '';
-        const p1Class = isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
-        const p2Class = !isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+        const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
+        const notOutSet = resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinishedNow);
 
-        let p1Line = `<div class="${p1Class}">${p1Dot}<span>${striker}${isS1Striker ? '*' : ''} - ${s1Runs}(${s1Balls})</span></div>`;
-        let p2Line = `<div class="${p2Class}">${p2Dot}<span>${nonStriker}${!isS1Striker ? '*' : ''} - ${s2Runs}(${s2Balls})</span></div>`;
-        document.getElementById('battersInfo').innerHTML = `${p1Line}<br>${p2Line}`;
+        if (isAllOut && isInningsFinishedNow) {
+            let notOutBatter = striker;
+            let outBatter = nonStriker;
+            if (notOutSet.size === 1) {
+                notOutBatter = Array.from(notOutSet)[0];
+                outBatter = (notOutBatter === striker) ? nonStriker : striker;
+            } else if (!isS1Striker) {
+                notOutBatter = nonStriker;
+                outBatter = striker;
+            }
+
+            const noRuns = batStats[notOutBatter] ? (batStats[notOutBatter].Runs || 0) : 0;
+            const noBalls = batStats[notOutBatter] ? (batStats[notOutBatter].Balls || 0) : 0;
+            const outRuns = batStats[outBatter] ? (batStats[outBatter].Runs || 0) : 0;
+            const outBalls = batStats[outBatter] ? (batStats[outBatter].Balls || 0) : 0;
+
+            const noLine = `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${notOutBatter}* - ${noRuns}(${noBalls})</span></div>`;
+            const outLine = outBatter ? `<div class="batter-line"><span>${outBatter} - ${outRuns}(${outBalls})<span class="batter-out-tag">(OUT)</span></span></div>` : '';
+            document.getElementById('battersInfo').innerHTML = outLine ? `${noLine}<br>${outLine}` : noLine;
+        } else {
+            const p1Dot = isS1Striker ? '<span class="striker-dot"></span>' : '';
+            const p2Dot = !isS1Striker ? '<span class="striker-dot"></span>' : '';
+            const p1Class = isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+            const p2Class = !isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+
+            let p1Line = `<div class="${p1Class}">${p1Dot}<span>${striker}${isS1Striker ? '*' : ''} - ${s1Runs}(${s1Balls})</span></div>`;
+            let p2Line = `<div class="${p2Class}">${p2Dot}<span>${nonStriker}${!isS1Striker ? '*' : ''} - ${s2Runs}(${s2Balls})</span></div>`;
+            document.getElementById('battersInfo').innerHTML = `${p1Line}<br>${p2Line}`;
+        }
 
         let bowlStats = activeData.BowlerStats || {};
         let bObj = bowlStats[bowler] || {};
@@ -1343,41 +1442,22 @@
             nonStriker = sourceData.NonStriker || "";
         }
 
-        let isCurrentInningsActive = (currentActiveInnings === (inn2Started ? 2 : 1)) && !isOver && !i1Ended;
+        const isS1Striker = sourceData.IsStrikerS1 !== false;
+        const maxWicketsAllowed = isSoMode ? 2 : 10;
+        const isAllOut = wickets >= maxWicketsAllowed;
+        const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
+        const notOutSet = resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinished);
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
         if (batStats && Object.keys(batStats).length > 0) {
-            const entries = Object.entries(batStats);
-            const notOutNames = [];
-
-            for (let i = entries.length - 1; i >= 0 && notOutNames.length < 2; i--) {
-                const [bName, bSt] = entries[i];
-                const bIsOut = bSt.Out !== undefined ? Boolean(bSt.Out) : Boolean(bSt.isOut || false);
-                if (!bIsOut) {
-                    notOutNames.push(bName);
-                }
-            }
-
-            for (let [name, st] of entries) {
+            for (let [name, st] of Object.entries(batStats)) {
                 let r = st.Runs || st.runs || 0;
                 let b = st.Balls || st.balls || 0;
                 let fours = st.Fours || st.fours || 0;
                 let sixes = st.Sixes || st.sixes || 0;
-                let isOut = st.Out !== undefined ? Boolean(st.Out) : Boolean(st.isOut || false);
 
-                let markNotOut = false;
-                if (!isOut) {
-                    if (isCurrentInningsActive) {
-                        markNotOut = (name === striker || name === nonStriker);
-                    } else {
-                        const hasExplicitPair = Boolean(striker || nonStriker);
-                        markNotOut = hasExplicitPair
-                            ? (name === striker || name === nonStriker)
-                            : notOutNames.includes(name);
-                    }
-                }
-
+                let markNotOut = notOutSet.has(name);
                 let displayName = markNotOut ? `${name}*` : name;
 
                 let row = document.createElement('div');

@@ -633,7 +633,6 @@
         const i1Ended = Boolean(data.I1Ended || false);
         if (i1Ended) return false;
         if (inn >= 2) {
-            if (!isSuperOver) return true;
             const hasI2BatStats = data.BatsmanStats && typeof data.BatsmanStats === 'object' && Object.keys(data.BatsmanStats).length > 0;
             const hasI2BowlStats = data.BowlerStats && typeof data.BowlerStats === 'object' && Object.keys(data.BowlerStats).length > 0;
             const hasI2Activity = (data.Runs || 0) > 0 || (data.Wickets || 0) > 0 || (data.Overs || 0) > 0 || (data.Balls || 0) > 0 || Boolean(data.OverBalls) || hasI2BatStats || hasI2BowlStats;
@@ -1150,7 +1149,13 @@
         let innings = Number(activeData.Innings || 1);
         let target = Number(activeData.Target || activeData.TargetRuns || 0);
 
-        let batTeam = activeData.BatTeam || team1;
+        let inn2Started = hasSecondInningsStarted(activeData, showSuperOverNow);
+        let i1EndedFlag = Boolean(activeData.I1Ended || false);
+        let isOver = Boolean(activeData.IsOver || activeData.IsGameOver || false);
+
+        let batTeam = inn2Started
+            ? (activeData.BatTeam || team2)
+            : (activeData.I1_BatTeam || activeData.BatTeam || team1);
         let bowlTeam = batTeam === team1 ? team2 : team1;
 
         document.getElementById('batTeamName').innerText = batTeam.toUpperCase();
@@ -1158,8 +1163,7 @@
         document.getElementById('runsVal').innerText = runs;
         document.getElementById('wicketsVal').innerText = wickets;
 
-        let inn2Started = hasSecondInningsStarted(activeData, showSuperOverNow);
-        let displayInningsNum = inn2Started ? 2 : (innings >= 2 ? 2 : 1);
+        let displayInningsNum = inn2Started ? 2 : 1;
         document.getElementById('inningsLabel').innerText = displayInningsNum >= 2 ? "2nd Innings" : "1st Innings";
 
         document.getElementById('oversVal').innerText = `Overs: ${overs}.${balls} / ${maxOvers}`;
@@ -1168,8 +1172,6 @@
         let crr = totalOversDecimal > 0 ? (runs / totalOversDecimal) : 0.0;
         document.getElementById('crrVal').innerText = `CRR: ${crr.toFixed(2)}`;
 
-        let isOver = Boolean(activeData.IsOver || activeData.IsGameOver || false);
-        let i1EndedFlag = Boolean(activeData.I1Ended || false);
         let resultMsg = activeData.ResultMsg || activeData.MatchResult || (!showSuperOverNow ? (matchData.Winner || "") : "");
 
         let reqBar = document.getElementById('reqBar');
@@ -1227,16 +1229,20 @@
             }
         }
 
-        if (target > 0) {
+        if (target > 0 && inn2Started) {
             targetBar.style.display = 'block';
             targetBar.innerText = `Target : ${target}`;
+        } else if (isInnings1Break) {
+            let currentTarget = target > 0 ? target : (runs + 1);
+            targetBar.style.display = 'block';
+            targetBar.innerText = `Target : ${currentTarget}`;
         } else {
             targetBar.style.display = 'none';
         }
 
         reqBar.classList.remove('requirement-bar-intense');
 
-        if (runs === 0 && wickets === 0 && overs === 0 && balls === 0 && innings === 1 && target === 0 && !i1EndedFlag && !isOver) {
+        if (!inn2Started && runs === 0 && wickets === 0 && overs === 0 && balls === 0 && target === 0 && !i1EndedFlag && !isOver) {
             reqBar.style.display = 'none';
         } else if (isInnings1Break) {
             let currentTarget = target > 0 ? target : (runs + 1);
@@ -1244,7 +1250,7 @@
             targetBar.innerText = `Target : ${currentTarget}`;
             reqBar.style.display = 'block';
             if (isAllOut) {
-                reqBar.innerText = `ALL OUT\nTarget : ${currentTarget} Runs`;
+                reqBar.innerText = `${batTeam.toUpperCase()} ALL OUT\nTarget : ${currentTarget} Runs`;
             } else {
                 reqBar.innerText = `★ INNINGS BREAK ★\nTarget : ${currentTarget} Runs`;
             }
@@ -1505,7 +1511,7 @@
         if (currentActiveInnings === 1 && (i1Ended || inn2Started)) {
             let breakTarget = target > 0 ? target : (runs + 1);
             if (isAllOut) {
-                summaryMsgEl.innerText = `ALL OUT  |  Target: ${breakTarget}`;
+                summaryMsgEl.innerText = `${batTeam.toUpperCase()} ALL OUT  |  Target: ${breakTarget}`;
             } else {
                 summaryMsgEl.innerText = `★ INNINGS BREAK ★ Target: ${breakTarget}`;
             }

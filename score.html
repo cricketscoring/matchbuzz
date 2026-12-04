@@ -688,6 +688,29 @@
         return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Overs}.${i1Balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
     }
 
+    function formatSecondInningsResult(data, batTeam, bowlTeam, runs, wickets, target, maxWicketsAllowed, resultMsg, showSuperOverNow, isInnings2Tied) {
+        if (resultMsg && String(resultMsg).trim()) {
+            return String(resultMsg).trim();
+        }
+        if (showSuperOverNow && isInnings2Tied) {
+            return "Super Over Tied! Next Round Starting Soon";
+        }
+        if (target > 0 && runs >= target) {
+            const wktsRemaining = Math.max(0, maxWicketsAllowed - wickets);
+            const wktLabel = wktsRemaining === 1 ? "wicket" : "wickets";
+            return `${batTeam} won by ${wktsRemaining} ${wktLabel}!`;
+        }
+        if (isInnings2Tied) {
+            return "Match Tied! Super Over Starting Soon";
+        }
+        if (target > 0) {
+            const runsShort = Math.max(0, (target - 1) - runs);
+            const runLabel = runsShort === 1 ? "run" : "runs";
+            return `${bowlTeam} won by ${runsShort} ${runLabel}!`;
+        }
+        return "Match Over";
+    }
+
     function hasPlayerBatted(bSt) {
         if (!bSt || typeof bSt !== 'object') return false;
         if (bSt.Batted === true || bSt.batted === true || bSt.hasBatted === true) return true;
@@ -702,7 +725,7 @@
         return (r > 0 || b > 0 || f4 > 0 || s6 > 0 || flagOut === true || flagOut === false);
     }
 
-    function isPlayerOut(bSt, outSetLower) {
+    function isPlayerOut(bSt) {
         if (bSt && typeof bSt === 'object') {
             const flagOut = bSt.Out !== undefined ? bSt.Out : (bSt.isOut !== undefined ? bSt.isOut : (bSt.out !== undefined ? bSt.out : null));
             if (flagOut === true) return true;
@@ -738,7 +761,7 @@
         for (const [bName, bSt] of entries) {
             const nameLower = String(bName).trim().toLowerCase();
             if (outSetLower.has(nameLower)) continue;
-            const outFlag = isPlayerOut(bSt, outSetLower);
+            const outFlag = isPlayerOut(bSt);
             if (!outFlag && bSt && (bSt.Out === false || bSt.isOut === false || bSt.out === false)) {
                 explicitNotOut.push(bName);
             }
@@ -748,7 +771,7 @@
         for (const [bName, bSt] of entries) {
             const nameLower = String(bName).trim().toLowerCase();
             if (outSetLower.has(nameLower)) continue;
-            if (!isPlayerOut(bSt, outSetLower)) {
+            if (!isPlayerOut(bSt)) {
                 nonOutPool.push(bName);
             }
         }
@@ -1220,19 +1243,28 @@
             targetBar.style.display = 'block';
             targetBar.innerText = `Target : ${currentTarget}`;
             reqBar.style.display = 'block';
-            reqBar.innerText = `★ INNINGS BREAK ★\nTarget : ${currentTarget} Runs`;
+            if (isAllOut) {
+                reqBar.innerText = `ALL OUT\nTarget : ${currentTarget} Runs`;
+            } else {
+                reqBar.innerText = `★ INNINGS BREAK ★\nTarget : ${currentTarget} Runs`;
+            }
         } else if (isOver || isInnings2Ended) {
             reqBar.style.display = 'block';
-            if (showSuperOverNow && isInnings2Tied) {
-                reqBar.innerText = "Super Over Tied! Next Round Starting Soon";
+            if (inn2Started) {
+                reqBar.innerText = formatSecondInningsResult(
+                    activeData,
+                    batTeam,
+                    bowlTeam,
+                    runs,
+                    wickets,
+                    target,
+                    maxWicketsAllowed,
+                    resultMsg,
+                    showSuperOverNow,
+                    isInnings2Tied
+                );
             } else if (resultMsg) {
                 reqBar.innerText = resultMsg;
-            } else if (target > 0 && runs >= target) {
-                reqBar.innerText = `${batTeam} won the match!`;
-            } else if (isInnings2Tied) {
-                reqBar.innerText = "Match Tied! Super Over Starting Soon";
-            } else if (target > 0) {
-                reqBar.innerText = `${bowlTeam} won by ${(target - 1) - runs} runs!`;
             } else {
                 reqBar.innerText = "Match Over";
             }
@@ -1431,11 +1463,12 @@
             scMiniMainBox.style.display = 'none';
         }
 
-        let batTeam, runs, wickets, overs, balls, batStats, bowlStats, explicitNotOutFlag, explicitNotOutName;
+        let batTeam, bowlTeam, runs, wickets, overs, balls, batStats, bowlStats, explicitNotOutFlag, explicitNotOutName;
         let maxOv = isSoMode ? "1" : (mData.OversLimit || mData.oversLimit || "20");
 
         if (currentActiveInnings === 1) {
             batTeam = sourceData.I1_BatTeam || sourceData.BatTeam || team1;
+            bowlTeam = batTeam === team1 ? team2 : team1;
             runs = sourceData.I1_Runs !== undefined ? sourceData.I1_Runs : (!inn2Started ? (sourceData.Runs || 0) : 0);
             wickets = sourceData.I1_Wickets !== undefined ? sourceData.I1_Wickets : (!inn2Started ? (sourceData.Wickets || 0) : 0);
             overs = sourceData.I1_Overs !== undefined ? sourceData.I1_Overs : (!inn2Started ? (sourceData.Overs || 0) : 0);
@@ -1446,6 +1479,7 @@
             explicitNotOutName = sourceData.I1_NotOutBatter || (!inn2Started ? (sourceData.NotOutBatter || "") : "");
         } else {
             batTeam = sourceData.BatTeam || team2;
+            bowlTeam = batTeam === team1 ? team2 : team1;
             runs = sourceData.Runs || 0;
             wickets = sourceData.Wickets || 0;
             overs = sourceData.Overs || 0;
@@ -1461,15 +1495,38 @@
 
         let isOver = Boolean(sourceData.IsOver || sourceData.IsGameOver || false);
         let resultMsg = sourceData.ResultMsg || sourceData.MatchResult || (!isSoMode ? (mData.Winner || "") : "");
-        let target = sourceData.Target || sourceData.TargetRuns || 0;
+        let target = Number(sourceData.Target || sourceData.TargetRuns || 0);
         let i1Ended = Boolean(sourceData.I1Ended || false);
+        const maxWicketsAllowed = Number(sourceData.MaxWickets || (isSoMode ? 2 : 10));
+        const effectiveMaxWickets = maxWicketsAllowed > 0 ? maxWicketsAllowed : (isSoMode ? 2 : 10);
+        const isAllOut = explicitNotOutFlag || (wickets >= effectiveMaxWickets);
 
         let summaryMsgEl = document.getElementById('scSummaryMessage');
         if (currentActiveInnings === 1 && (i1Ended || inn2Started)) {
             let breakTarget = target > 0 ? target : (runs + 1);
-            summaryMsgEl.innerText = `★ INNINGS BREAK ★ Target: ${breakTarget}`;
+            if (isAllOut) {
+                summaryMsgEl.innerText = `ALL OUT  |  Target: ${breakTarget}`;
+            } else {
+                summaryMsgEl.innerText = `★ INNINGS BREAK ★ Target: ${breakTarget}`;
+            }
         } else if (isOver) {
-            summaryMsgEl.innerText = resultMsg;
+            if (currentActiveInnings === 2 || inn2Started) {
+                const isTiedInn2 = target > 0 && runs === target - 1;
+                summaryMsgEl.innerText = formatSecondInningsResult(
+                    sourceData,
+                    batTeam,
+                    bowlTeam,
+                    runs,
+                    wickets,
+                    target,
+                    effectiveMaxWickets,
+                    resultMsg,
+                    isSoMode,
+                    isTiedInn2
+                );
+            } else {
+                summaryMsgEl.innerText = resultMsg;
+            }
         } else if (target > 0 && currentActiveInnings === 2 && inn2Started) {
             let maxOvInt = parseInt(maxOv) || (isSoMode ? 1 : 20);
             let totalBallsAllowed = maxOvInt * 6;
@@ -1495,8 +1552,6 @@
         }
 
         const isS1Striker = sourceData.IsStrikerS1 !== false;
-        const maxWicketsAllowed = Number(sourceData.MaxWickets || (isSoMode ? 2 : 10));
-        const isAllOut = explicitNotOutFlag || (wickets >= (maxWicketsAllowed > 0 ? maxWicketsAllowed : (isSoMode ? 2 : 10)));
         const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
         const outStrList = typeof sourceData.Outs === 'string' ? sourceData.Outs.split(',') : [];
         const notOutSet = resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinished, explicitNotOutName, outStrList);

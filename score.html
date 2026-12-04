@@ -313,7 +313,6 @@
         .info-layout { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(20px * var(--font-scale)); margin-bottom: 10px; color: #ffffff; font-weight: bold; text-shadow: 0 1px 4px rgba(0,0,0,0.8); gap: 12px; }
         .batter-line { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; margin-bottom: 2px; }
         .batter-striker-active { background: rgba(250, 204, 21, 0.18); border-left: 4px solid #facc15; color: #fef08a; }
-        .batter-out-tag { color: #f87171; font-size: calc(14px * var(--font-scale)); font-weight: bold; margin-left: 4px; }
         .striker-dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; display: inline-block; flex-shrink: 0; }
         .bowler-info { text-align: right; color: #fde047; }
         
@@ -1233,23 +1232,17 @@
 
         if (isAllOut && isInningsFinishedNow) {
             let notOutBatter = striker;
-            let outBatter = nonStriker;
             if (notOutSet.size === 1) {
                 notOutBatter = Array.from(notOutSet)[0];
-                outBatter = (notOutBatter === striker) ? nonStriker : striker;
             } else if (!isS1Striker) {
                 notOutBatter = nonStriker;
-                outBatter = striker;
             }
 
             const noRuns = batStats[notOutBatter] ? (batStats[notOutBatter].Runs || 0) : 0;
             const noBalls = batStats[notOutBatter] ? (batStats[notOutBatter].Balls || 0) : 0;
-            const outRuns = batStats[outBatter] ? (batStats[outBatter].Runs || 0) : 0;
-            const outBalls = batStats[outBatter] ? (batStats[outBatter].Balls || 0) : 0;
 
-            const noLine = `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${notOutBatter}* - ${noRuns}(${noBalls})</span></div>`;
-            const outLine = outBatter ? `<div class="batter-line"><span>${outBatter} - ${outRuns}(${outBalls})<span class="batter-out-tag">(OUT)</span></span></div>` : '';
-            document.getElementById('battersInfo').innerHTML = outLine ? `${noLine}<br>${outLine}` : noLine;
+            document.getElementById('battersInfo').innerHTML =
+                `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${notOutBatter}* - ${noRuns}(${noBalls})</span></div>`;
         } else {
             const p1Dot = isS1Striker ? '<span class="striker-dot"></span>' : '';
             const p2Dot = !isS1Striker ? '<span class="striker-dot"></span>' : '';

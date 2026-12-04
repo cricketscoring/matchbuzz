@@ -1333,23 +1333,29 @@
             summaryMsgEl.innerText = "";
         }
 
-        let striker = sourceData.Striker || "";
-        let nonStriker = sourceData.NonStriker || "";
+        let striker = "";
+        let nonStriker = "";
+        if (currentActiveInnings === 1 && inn2Started) {
+            striker = sourceData.I1_Striker || sourceData.i1_striker || "";
+            nonStriker = sourceData.I1_NonStriker || sourceData.i1_nonStriker || "";
+        } else {
+            striker = sourceData.Striker || "";
+            nonStriker = sourceData.NonStriker || "";
+        }
+
         let isCurrentInningsActive = (currentActiveInnings === (inn2Started ? 2 : 1)) && !isOver && !i1Ended;
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
         if (batStats && Object.keys(batStats).length > 0) {
             const entries = Object.entries(batStats);
-            const fallbackNotOutNames = [];
+            const notOutNames = [];
 
-            if (!isCurrentInningsActive) {
-                for (let i = entries.length - 1; i >= 0 && fallbackNotOutNames.length < 2; i--) {
-                    const [bName, bSt] = entries[i];
-                    const bIsOut = bSt.Out !== undefined ? Boolean(bSt.Out) : Boolean(bSt.isOut || false);
-                    if (!bIsOut) {
-                        fallbackNotOutNames.push(bName);
-                    }
+            for (let i = entries.length - 1; i >= 0 && notOutNames.length < 2; i--) {
+                const [bName, bSt] = entries[i];
+                const bIsOut = bSt.Out !== undefined ? Boolean(bSt.Out) : Boolean(bSt.isOut || false);
+                if (!bIsOut) {
+                    notOutNames.push(bName);
                 }
             }
 
@@ -1368,7 +1374,7 @@
                         const hasExplicitPair = Boolean(striker || nonStriker);
                         markNotOut = hasExplicitPair
                             ? (name === striker || name === nonStriker)
-                            : fallbackNotOutNames.includes(name);
+                            : notOutNames.includes(name);
                     }
                 }
 

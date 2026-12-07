@@ -357,7 +357,7 @@
 
         .sc-table-card { background: #0d1526; border: 1px solid #334155; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
         .sc-table-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 8px; border-bottom: 1px solid #1e293b; font-size: 22px; color: #ffffff; }
-        .sc-table-row.sc-notout-highlight {
+        .sc-table-row.sc-crease-highlight {
             background: rgba(250, 204, 21, 0.16);
             border-left: 4px solid #facc15;
             border-radius: 6px;
@@ -740,136 +740,101 @@
         return false;
     }
 
-    function resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinished, explicitNotOutName, outStrList, activeBattersList, currentStrikerName) {
-        const result = new Set();
-        if (!batStats || typeof batStats !== 'object') {
-            if (explicitNotOutName && String(explicitNotOutName).trim()) {
-                result.add(String(explicitNotOutName).trim());
-            }
-            return result;
-        }
-
-        const outSetLower = new Set();
+    function resolveCreaseAndStriker(data, innNode, batStats, outStrList, isAllOut, isInningsFinished, explicitNotOutName) {
+        const outLower = new Set();
         if (Array.isArray(outStrList)) {
             outStrList.forEach(n => {
-                if (n && String(n).trim()) outSetLower.add(String(n).trim().toLowerCase());
+                if (n && String(n).trim()) outLower.add(String(n).trim().toLowerCase());
+            });
+        }
+        if (batStats && typeof batStats === 'object') {
+            Object.entries(batStats).forEach(([k, v]) => {
+                if (isPlayerOut(v)) outLower.add(String(k).trim().toLowerCase());
             });
         }
 
-        const entries = Object.entries(batStats).filter(([bName, bSt]) => {
-            if (!bName || !String(bName).trim()) return false;
-            return hasPlayerParticipated(bSt) || outSetLower.has(String(bName).trim().toLowerCase());
-        });
+        const rawS1 = (innNode && innNode.Striker) || data.Striker || "";
+        const rawS2 = (innNode && innNode.NonStriker) || data.NonStriker || "";
+        const explicitStr = (innNode && (innNode.CurrentStriker || innNode.StrikerName)) || data.CurrentStriker || data.StrikerName || "";
+        const isS1Flag = (innNode && innNode.IsStrikerS1 !== undefined) ? Boolean(innNode.IsStrikerS1) : (data.IsStrikerS1 !== false);
 
-        if (entries.length === 0) return result;
+        const activeArr = (innNode && Array.isArray(innNode.ActiveBatters))
+            ? innNode.ActiveBatters
+            : (Array.isArray(data.ActiveBatters) ? data.ActiveBatters : []);
 
-        const activeBattersLower = new Set();
-        if (Array.isArray(activeBattersList)) {
-            activeBattersList.forEach(n => {
-                if (n && String(n).trim()) activeBattersLower.add(String(n).trim().toLowerCase());
+        const creaseNames = [];
+        const addIfValid = (name) => {
+            if (!name || !String(name).trim()) return;
+            const clean = String(name).trim();
+            if (outLower.has(clean.toLowerCase())) return;
+            if (!creaseNames.some(x => x.toLowerCase() === clean.toLowerCase())) {
+                creaseNames.push(clean);
+            }
+        };
+
+        if (isS1Flag) {
+            addIfValid(rawS1);
+            addIfValid(rawS2);
+        } else {
+            addIfValid(rawS2);
+            addIfValid(rawS1);
+        }
+        activeArr.forEach(addIfValid);
+
+        if (creaseNames.length < 2 && batStats && typeof batStats === 'object') {
+            Object.entries(batStats).forEach(([k, v]) => {
+                if (creaseNames.length >= 2) return;
+                if (!isPlayerOut(v) && hasPlayerParticipated(v)) {
+                    addIfValid(k);
+                }
             });
         }
 
-        const activeFromNode = [];
-        for (const [bName, bSt] of entries) {
-            const nameLower = String(bName).trim().toLowerCase();
-            if (outSetLower.has(nameLower) || isPlayerOut(bSt)) continue;
-            if (activeBattersLower.has(nameLower) || (bSt && bSt.ActiveBatting === true)) {
-                activeFromNode.push(bName);
+        let p1 = creaseNames[0] || (rawS1 ? String(rawS1).trim() : "Batter 1");
+        let p2 = creaseNames[1] || (rawS2 && rawS2.trim().toLowerCase() !== p1.toLowerCase() ? String(rawS2).trim() : "Batter 2");
+
+        let strikerName = p1;
+        if (explicitStr && String(explicitStr).trim()) {
+            const expClean = String(explicitStr).trim();
+            if (!outLower.has(expClean.toLowerCase())) {
+                strikerName = expClean;
             }
+        } else if (!isS1Flag && rawS2 && !outLower.has(String(rawS2).trim().toLowerCase())) {
+            strikerName = String(rawS2).trim();
         }
 
-        const explicitNotOut = [];
-        for (const [bName, bSt] of entries) {
-            const nameLower = String(bName).trim().toLowerCase();
-            if (outSetLower.has(nameLower)) continue;
-            const outFlag = isPlayerOut(bSt);
-            if (!outFlag && bSt && (bSt.Out === false || bSt.isOut === false || bSt.out === false)) {
-                explicitNotOut.push(bName);
-            }
-        }
-
-        const nonOutPool = [];
-        for (const [bName, bSt] of entries) {
-            const nameLower = String(bName).trim().toLowerCase();
-            if (outSetLower.has(nameLower)) continue;
-            if (!isPlayerOut(bSt)) {
-                nonOutPool.push(bName);
-            }
-        }
-
-        const pairCandidates = [];
-        if (striker && batStats[striker] && nonOutPool.includes(striker)) {
-            pairCandidates.push(striker);
-        }
-        if (nonStriker && batStats[nonStriker] && nonOutPool.includes(nonStriker) && !pairCandidates.includes(nonStriker)) {
-            pairCandidates.push(nonStriker);
-        }
+        const markedSet = new Set();
+        const starSet = new Set();
 
         if (!isInningsFinished) {
-            if (activeFromNode.length > 0) {
-                activeFromNode.slice(0, 2).forEach(n => result.add(n));
-            } else if (pairCandidates.length > 0) {
-                pairCandidates.forEach(n => result.add(n));
-            } else if (explicitNotOut.length > 0) {
-                explicitNotOut.slice(0, 2).forEach(n => result.add(n));
-            } else {
-                nonOutPool.slice(-2).forEach(n => result.add(n));
+            if (p1 && !outLower.has(p1.toLowerCase())) markedSet.add(p1.toLowerCase());
+            if (p2 && p2.toLowerCase() !== p1.toLowerCase() && !outLower.has(p2.toLowerCase())) markedSet.add(p2.toLowerCase());
+            if (strikerName && !outLower.has(strikerName.toLowerCase())) {
+                markedSet.add(strikerName.toLowerCase());
+                starSet.add(strikerName.toLowerCase());
             }
-            return result;
-        }
-
-        if (isAllOut) {
-            if (explicitNotOutName && String(explicitNotOutName).trim()) {
-                const matchedKey = nonOutPool.find(n => n.trim().toLowerCase() === String(explicitNotOutName).trim().toLowerCase());
-                result.add(matchedKey || String(explicitNotOutName).trim());
-                return result;
+        } else if (isAllOut) {
+            const solo = (explicitNotOutName && String(explicitNotOutName).trim()) || p1;
+            if (solo) {
+                markedSet.add(String(solo).trim().toLowerCase());
+                starSet.add(String(solo).trim().toLowerCase());
             }
-
-            if (explicitNotOut.length === 1) {
-                result.add(explicitNotOut[0]);
-                return result;
-            }
-
-            if (activeFromNode.length === 1) {
-                result.add(activeFromNode[0]);
-                return result;
-            }
-
-            if (pairCandidates.length > 1) {
-                const curStrLower = currentStrikerName ? String(currentStrikerName).trim().toLowerCase() : "";
-                const survivor = curStrLower
-                    ? pairCandidates.find(n => n.trim().toLowerCase() !== curStrLower)
-                    : (isS1Striker ? nonStriker : striker);
-                if (survivor && pairCandidates.includes(survivor)) {
-                    result.add(survivor);
-                    return result;
-                }
-            }
-
-            if (nonOutPool.length === 1) {
-                result.add(nonOutPool[0]);
-                return result;
-            }
-
-            if (nonOutPool.length > 1) {
-                result.add(nonOutPool[nonOutPool.length - 1]);
-                return result;
-            }
-
-            return result;
-        }
-
-        if (activeFromNode.length > 0) {
-            activeFromNode.slice(0, 2).forEach(n => result.add(n));
-        } else if (explicitNotOut.length > 0) {
-            explicitNotOut.slice(0, 2).forEach(n => result.add(n));
-        } else if (pairCandidates.length > 0) {
-            pairCandidates.slice(0, 2).forEach(n => result.add(n));
         } else {
-            nonOutPool.slice(-2).forEach(n => result.add(n));
+            if (p1 && !outLower.has(p1.toLowerCase())) markedSet.add(p1.toLowerCase());
+            if (p2 && p2.toLowerCase() !== p1.toLowerCase() && !outLower.has(p2.toLowerCase())) markedSet.add(p2.toLowerCase());
+            if (strikerName && !outLower.has(strikerName.toLowerCase())) {
+                starSet.add(strikerName.toLowerCase());
+            }
         }
-        return result;
+
+        return {
+            p1,
+            p2,
+            strikerName,
+            markedSet,
+            starSet,
+            outLower
+        };
     }
 
     const modal = document.getElementById('scorecardModal');
@@ -1185,7 +1150,6 @@
         let balls = (currentInnNode && currentInnNode.Balls !== undefined) ? currentInnNode.Balls : (activeData.Balls || 0);
         let overs = (currentInnNode && currentInnNode.Overs !== undefined) ? currentInnNode.Overs : (activeData.Overs !== undefined ? activeData.Overs : 0);
         let maxOvers = showSuperOverNow ? "1" : (matchData.OversLimit || matchData.oversLimit || "20");
-        let innings = Number(activeData.Innings || currentInnNum);
         let target = Number(activeData.Target || activeData.TargetRuns || 0);
 
         let i1EndedFlag = Boolean(activeData.I1Ended || false);
@@ -1327,16 +1291,13 @@
             reqBar.style.display = 'none';
         }
 
-        let striker = activeData.Striker || "Batter 1";
-        let nonStriker = activeData.NonStriker || "Batter 2";
-        let isS1Striker = activeData.IsStrikerS1 !== false;
-        let bowler = activeData.Bowler || "Bowler Name";
+        let bowler = (currentInnNode && currentInnNode.Bowler) || activeData.Bowler || "Bowler Name";
 
         if (!lastStoredBowler) {
             lastStoredBowler = bowler;
         }
 
-        let overBallsStr = activeData.OverBalls || "";
+        let overBallsStr = (currentInnNode && currentInnNode.OverBalls) || activeData.OverBalls || "";
         let displayBallsStr = "";
 
         if (bowler !== lastStoredBowler) {
@@ -1353,43 +1314,38 @@
         detectBallEvent(displayBallsStr, runs, wickets, showSuperOverNow ? `so_${soInfo.round}` : 'main');
 
         let batStats = (currentInnNode && currentInnNode.BatsmanStats) || activeData.BatsmanStats || {};
-        let s1Runs = batStats[striker] ? (batStats[striker].Runs || 0) : 0;
-        let s1Balls = batStats[striker] ? (batStats[striker].Balls || 0) : 0;
-        let s2Runs = batStats[nonStriker] ? (batStats[nonStriker].Runs || 0) : 0;
-        let s2Balls = batStats[nonStriker] ? (batStats[nonStriker].Balls || 0) : 0;
-
         const outStrList = (currentInnNode && Array.isArray(currentInnNode.OutBatters))
             ? currentInnNode.OutBatters
             : (typeof activeData.Outs === 'string' ? activeData.Outs.split(',') : []);
-        const activeBattersList = (currentInnNode && Array.isArray(currentInnNode.ActiveBatters))
-            ? currentInnNode.ActiveBatters
-            : (Array.isArray(activeData.ActiveBatters) ? activeData.ActiveBatters : []);
-        const currentStrikerName = (currentInnNode && currentInnNode.CurrentStriker) || activeData.CurrentStriker || "";
         const explicitNotOutName = (currentInnNode && currentInnNode.NotOutBatter) || activeData.NotOutBatter || "";
-
         const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
-        const notOutSet = resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinishedNow, explicitNotOutName, outStrList, activeBattersList, currentStrikerName);
+
+        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, outStrList, isAllOut, isInningsFinishedNow, explicitNotOutName);
+
+        const p1Runs = batStats[crease.p1] ? (batStats[crease.p1].Runs || batStats[crease.p1].runs || 0) : 0;
+        const p1Balls = batStats[crease.p1] ? (batStats[crease.p1].Balls || batStats[crease.p1].balls || 0) : 0;
+        const p2Runs = batStats[crease.p2] ? (batStats[crease.p2].Runs || batStats[crease.p2].runs || 0) : 0;
+        const p2Balls = batStats[crease.p2] ? (batStats[crease.p2].Balls || batStats[crease.p2].balls || 0) : 0;
+
+        const p1IsStriker = crease.p1.toLowerCase() === crease.strikerName.toLowerCase();
+        const p2IsStriker = crease.p2.toLowerCase() === crease.strikerName.toLowerCase();
 
         if (isAllOut && isInningsFinishedNow) {
-            let notOutBatter = explicitNotOutName && String(explicitNotOutName).trim()
-                ? String(explicitNotOutName).trim()
-                : (notOutSet.size === 1 ? Array.from(notOutSet)[0] : (!isS1Striker ? nonStriker : striker));
-
-            const noRuns = batStats[notOutBatter] ? (batStats[notOutBatter].Runs || 0) : 0;
-            const noBalls = batStats[notOutBatter] ? (batStats[notOutBatter].Balls || 0) : 0;
-
+            const soloName = explicitNotOutName || crease.strikerName || crease.p1;
+            const soloRuns = batStats[soloName] ? (batStats[soloName].Runs || batStats[soloName].runs || 0) : 0;
+            const soloBalls = batStats[soloName] ? (batStats[soloName].Balls || batStats[soloName].balls || 0) : 0;
             document.getElementById('battersInfo').innerHTML =
-                `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${notOutBatter}* - ${noRuns}(${noBalls})</span></div>`;
+                `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${soloName}* - ${soloRuns}(${soloBalls})</span></div>`;
         } else {
-            const p1Mark = notOutSet.has(striker) ? '*' : '';
-            const p2Mark = notOutSet.has(nonStriker) ? '*' : '';
-            const p1Dot = isS1Striker ? '<span class="striker-dot"></span>' : '';
-            const p2Dot = !isS1Striker ? '<span class="striker-dot"></span>' : '';
-            const p1Class = isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
-            const p2Class = !isS1Striker ? 'batter-line batter-striker-active' : 'batter-line';
+            const p1Star = p1IsStriker ? '*' : '';
+            const p2Star = p2IsStriker ? '*' : '';
+            const p1Dot = p1IsStriker ? '<span class="striker-dot"></span>' : '';
+            const p2Dot = p2IsStriker ? '<span class="striker-dot"></span>' : '';
+            const p1Class = p1IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
+            const p2Class = p2IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
 
-            let p1Line = `<div class="${p1Class}">${p1Dot}<span>${striker}${p1Mark} - ${s1Runs}(${s1Balls})</span></div>`;
-            let p2Line = `<div class="${p2Class}">${p2Dot}<span>${nonStriker}${p2Mark} - ${s2Runs}(${s2Balls})</span></div>`;
+            const p1Line = `<div class="${p1Class}">${p1Dot}<span>${crease.p1}${p1Star} - ${p1Runs}(${p1Balls})</span></div>`;
+            const p2Line = `<div class="${p2Class}">${p2Dot}<span>${crease.p2}${p2Star} - ${p2Runs}(${p2Balls})</span></div>`;
             document.getElementById('battersInfo').innerHTML = `${p1Line}<br>${p2Line}`;
         }
 
@@ -1517,6 +1473,7 @@
 
         const inn1Node = getInningsNode(sourceData, 1);
         const inn2Node = getInningsNode(sourceData, 2);
+        const activeInnNode = currentActiveInnings === 1 ? inn1Node : inn2Node;
 
         let batTeam, bowlTeam, runs, wickets, overs, balls, batStats, bowlStats, explicitNotOutFlag, explicitNotOutName;
         let maxOv = isSoMode ? "1" : (mData.OversLimit || mData.oversLimit || "20");
@@ -1596,49 +1553,13 @@
             summaryMsgEl.innerText = "";
         }
 
-        let striker = "";
-        let nonStriker = "";
-        if (currentActiveInnings === 1) {
-            const i1ActiveArr = (inn1Node && Array.isArray(inn1Node.ActiveBatters))
-                ? inn1Node.ActiveBatters
-                : (Array.isArray(sourceData.I1_ActiveBatters) ? sourceData.I1_ActiveBatters : []);
-            striker = (inn1Node && inn1Node.CurrentStriker) || sourceData.I1_CurrentStriker || sourceData.I1_Striker || sourceData.i1_striker || (i1ActiveArr[0] || (!inn2Started ? (sourceData.Striker || "") : ""));
-            nonStriker = sourceData.I1_NonStriker || sourceData.i1_nonStriker || (i1ActiveArr.find(n => n && n.trim().toLowerCase() !== String(striker).trim().toLowerCase()) || (!inn2Started ? (sourceData.NonStriker || "") : ""));
-        } else {
-            const i2ActiveArr = (inn2Node && Array.isArray(inn2Node.ActiveBatters))
-                ? inn2Node.ActiveBatters
-                : (Array.isArray(sourceData.ActiveBatters) ? sourceData.ActiveBatters : []);
-            striker = (inn2Node && inn2Node.CurrentStriker) || sourceData.CurrentStriker || sourceData.Striker || (i2ActiveArr[0] || "");
-            nonStriker = sourceData.NonStriker || (i2ActiveArr.find(n => n && n.trim().toLowerCase() !== String(striker).trim().toLowerCase()) || "");
-        }
-
-        const isS1Striker = sourceData.IsStrikerS1 !== false;
         const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
         const rawOuts = currentActiveInnings === 1
             ? ((inn1Node && inn1Node.OutBatters) || sourceData.I1_OutBatters || sourceData.I1_Outs || (!inn2Started ? (sourceData.Outs || "") : ""))
             : ((inn2Node && inn2Node.OutBatters) || sourceData.Outs || "");
         const outStrList = typeof rawOuts === 'string' ? rawOuts.split(',') : (Array.isArray(rawOuts) ? rawOuts : []);
-        const activeBattersList = currentActiveInnings === 1
-            ? ((inn1Node && Array.isArray(inn1Node.ActiveBatters)) ? inn1Node.ActiveBatters : (Array.isArray(sourceData.I1_ActiveBatters) ? sourceData.I1_ActiveBatters : []))
-            : ((inn2Node && Array.isArray(inn2Node.ActiveBatters)) ? inn2Node.ActiveBatters : (Array.isArray(sourceData.ActiveBatters) ? sourceData.ActiveBatters : []));
-        const currentStrikerName = currentActiveInnings === 1
-            ? ((inn1Node && inn1Node.CurrentStriker) || sourceData.I1_CurrentStriker || "")
-            : ((inn2Node && inn2Node.CurrentStriker) || sourceData.CurrentStriker || "");
 
-        const notOutSet = resolveNotOutSet(batStats, striker, nonStriker, isS1Striker, isAllOut, isInningsFinished, explicitNotOutName, outStrList, activeBattersList, currentStrikerName);
-
-        const currentlyPlayingLower = new Set();
-        if (!isInningsFinished) {
-            [striker, nonStriker, ...(Array.isArray(activeBattersList) ? activeBattersList : [])].forEach(n => {
-                if (n && String(n).trim()) currentlyPlayingLower.add(String(n).trim().toLowerCase());
-            });
-        }
-
-        const outLowerSet = new Set(
-            outStrList
-                .filter(o => o && String(o).trim())
-                .map(o => String(o).trim().toLowerCase())
-        );
+        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, outStrList, isAllOut, isInningsFinished, explicitNotOutName);
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
@@ -1648,11 +1569,11 @@
                 if (!st || typeof st !== 'object') continue;
                 const nameLower = String(name).trim().toLowerCase();
 
-                const isOut = outLowerSet.has(nameLower) || isPlayerOut(st);
-                const isPlayingNow = currentlyPlayingLower.has(nameLower);
+                const isOut = crease.outLower.has(nameLower) || isPlayerOut(st);
+                const isMarkedCrease = crease.markedSet.has(nameLower);
                 const hasStats = hasPlayerParticipated(st);
 
-                if (!isOut && !isPlayingNow && !hasStats) continue;
+                if (!isOut && !isMarkedCrease && !hasStats) continue;
 
                 renderedAny = true;
                 let r = st.Runs || st.runs || 0;
@@ -1660,11 +1581,11 @@
                 let fours = st.Fours || st.fours || 0;
                 let sixes = st.Sixes || st.sixes || 0;
 
-                let markNotOut = notOutSet.has(name);
-                let displayName = markNotOut ? `${name}*` : name;
+                const hasStar = crease.starSet.has(nameLower);
+                const displayName = hasStar ? `${name}*` : name;
 
                 let row = document.createElement('div');
-                row.className = markNotOut ? 'sc-table-row sc-notout-highlight' : 'sc-table-row';
+                row.className = isMarkedCrease ? 'sc-table-row sc-crease-highlight' : 'sc-table-row';
                 row.innerHTML = `
                     <div style="flex: 2; text-align: left;">${displayName}</div>
                     <div style="flex: 0.8; text-align: center;">${r}</div>

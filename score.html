@@ -866,6 +866,32 @@
         return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Overs}.${i1Balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
     }
 
+    function getVerifiedResultMessage(data, isOverNow, isSoMode) {
+        if (!data || !isOverNow) return "";
+        const rawMsg = cleanName((data.ResultMsg || data.MatchResult) || (!isSoMode && globalMatchData ? globalMatchData.Winner : ""));
+        if (!rawMsg) return "";
+
+        const lower = rawMsg.toLowerCase();
+        const inn2Started = hasSecondInningsStarted(data, isSoMode);
+        const runs = Number(data.Runs || 0);
+        const wickets = Number(data.Wickets || 0);
+        const target = Number(data.Target || data.TargetRuns || 0);
+        const maxWicketsAllowed = Number(data.MaxWickets || (isSoMode ? 2 : 10)) || (isSoMode ? 2 : 10);
+
+        if (inn2Started && target > 0) {
+            if (runs >= target && lower.includes("won by") && lower.includes("run")) {
+                return "";
+            }
+            if (runs < target - 1 && lower.includes("won by") && lower.includes("wicket")) {
+                return "";
+            }
+            if (runs !== target - 1 && (lower.includes("tie") || lower.includes("super over"))) {
+                return "";
+            }
+        }
+        return rawMsg;
+    }
+
     function formatSecondInningsResult(data, batTeam, bowlTeam, runs, wickets, target, maxWicketsAllowed, resultMsg, showSuperOverNow, isInnings2Tied) {
         if (resultMsg && String(resultMsg).trim()) {
             return String(resultMsg).trim();
@@ -1423,18 +1449,25 @@
         drawLineSeries(p2, '#ef4444', true);
     }
 
-    function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt) {
+    function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode) {
         const isOver = Boolean(sourceData && (sourceData.IsOver || sourceData.IsGameOver));
-        const resultMsg = cleanName((sourceData && (sourceData.ResultMsg || sourceData.MatchResult)) || (globalMatchData && globalMatchData.Winner));
         const target = Number((sourceData && (sourceData.Target || sourceData.TargetRuns)) || (inn1Info.totalRuns + 1));
 
         const ballsBowled2 = (Number(inn2Info.oversVal || 0) * 6) + Number(inn2Info.ballsVal || 0);
         const totalBallsAllowed = Math.max(1, maxOvInt * 6);
-        const oversRemaining = Math.max(0, (totalBallsAllowed - ballsBowled2) / 6);
+        const ballsRemaining = Math.max(0, totalBallsAllowed - ballsBowled2);
+        const oversRemaining = ballsRemaining / 6;
         const runsNeeded = Math.max(0, target - Number(inn2Info.totalRuns || 0));
 
-        if (resultMsg) {
-            return resultMsg;
+        if (!isOver && runsNeeded > 0 && ballsRemaining > 0) {
+            const rrr = (runsNeeded / oversRemaining).toFixed(2);
+            const ovLabel = Number.isInteger(oversRemaining) ? `${oversRemaining}` : oversRemaining.toFixed(1);
+            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rrr} RRR`;
+        }
+
+        const verifiedMsg = getVerifiedResultMessage(sourceData, isOver, isSoMode);
+        if (verifiedMsg) {
+            return verifiedMsg;
         }
         if (isOver && target > 0 && Number(inn2Info.totalRuns || 0) >= target) {
             return `${inn2Info.batTeam} won the match!`;
@@ -1446,10 +1479,10 @@
             const runsShort = Math.max(0, (target - 1) - Number(inn2Info.totalRuns || 0));
             return `${inn1Info.batTeam} won by ${runsShort} ${runsShort === 1 ? 'run' : 'runs'}!`;
         }
-        if (runsNeeded > 0 && oversRemaining > 0) {
-            const rpo = (runsNeeded / oversRemaining).toFixed(2);
+        if (runsNeeded > 0 && ballsRemaining > 0) {
+            const rrr = (runsNeeded / oversRemaining).toFixed(2);
             const ovLabel = Number.isInteger(oversRemaining) ? `${oversRemaining}` : oversRemaining.toFixed(1);
-            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rpo} RPO`;
+            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rrr} RRR`;
         }
         return `${inn2Info.batTeam}: ${inn2Info.totalRuns}/${inn2Info.totalWickets} (${inn2Info.oversDisplayStr}) vs ${inn1Info.batTeam}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversDisplayStr})`;
     }
@@ -1547,7 +1580,7 @@
             document.getElementById('compTeam2Sixes').innerText = String(inn2Info.sixesCount);
             document.getElementById('compTeam2RR').innerText = inn2Info.runRate.toFixed(2);
 
-            noteEl.innerText = buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt);
+            noteEl.innerText = buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode);
         }
     }
 
@@ -1893,7 +1926,7 @@
         let crr = totalOversDecimal > 0 ? (runs / totalOversDecimal) : 0.0;
         document.getElementById('crrVal').innerText = `CRR: ${crr.toFixed(2)}`;
 
-        let resultMsg = activeData.ResultMsg || activeData.MatchResult || (!showSuperOverNow ? (matchData.Winner || "") : "");
+        let resultMsg = getVerifiedResultMessage(activeData, isOver, showSuperOverNow);
 
         let reqBar = document.getElementById('reqBar');
         let targetBar = document.getElementById('targetBar');
@@ -2277,7 +2310,7 @@
         document.getElementById('scSummaryScore').innerText = `${runs}/${wickets}  (${overs}.${balls} / ${maxOv} Ov)`;
 
         let isOver = Boolean(sourceData.IsOver || sourceData.IsGameOver || false);
-        let resultMsg = sourceData.ResultMsg || sourceData.MatchResult || (!isSoMode ? (mData.Winner || "") : "");
+        let resultMsg = getVerifiedResultMessage(sourceData, isOver, isSoMode);
         let target = Number(sourceData.Target || sourceData.TargetRuns || 0);
         let i1Ended = Boolean((inn1Node && inn1Node.IsEnded) || sourceData.I1Ended || false);
         const maxWicketsAllowed = Number(sourceData.MaxWickets || (isSoMode ? 2 : 10));

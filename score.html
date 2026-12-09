@@ -413,8 +413,7 @@
         }
         .legend-item { display: inline-flex; align-items: center; gap: 6px; }
         .legend-swatch-bar { width: 15px; height: 15px; border-radius: 3px; background: #38bdf8; border: 1px solid #ffffff; display: inline-block; }
-        .legend-swatch-wkt-1 { width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 3px solid #fb923c; box-shadow: 0 0 6px #fb923c; display: inline-block; }
-        .legend-swatch-wkt-2 { width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 3px solid #38bdf8; box-shadow: 0 0 6px #38bdf8; display: inline-block; }
+        .legend-swatch-wkt { width: 16px; height: 16px; border-radius: 50%; background: #ffffff; border: 3px solid #fb923c; box-shadow: 0 0 6px #fb923c; display: inline-block; }
         .legend-swatch-inn1 { width: 18px; height: 5px; border-radius: 2px; background: #fde047; display: inline-block; }
         .legend-swatch-inn2 { width: 18px; height: 5px; border-radius: 2px; background: #ff4d4d; display: inline-block; }
         .graph-canvas-wrap {
@@ -1083,6 +1082,39 @@
         };
     }
 
+    function normalizeSeriesWickets(points, totalWickets) {
+        if (!Array.isArray(points) || points.length === 0) return [];
+        const normalized = points.map((pt, idx) => ({
+            over: Number(pt.over || (idx + 1)),
+            runs: Number(pt.runs || 0),
+            cumRuns: Number(pt.cumRuns !== undefined ? pt.cumRuns : 0),
+            wickets: Math.max(0, Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0))),
+            cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null
+        }));
+
+        let runningWickets = 0;
+        for (let i = 0; i < normalized.length; i++) {
+            const pt = normalized[i];
+            if (pt.cumWickets !== null && !Number.isNaN(pt.cumWickets)) {
+                const diff = Math.max(0, pt.cumWickets - runningWickets);
+                pt.wickets = Math.max(pt.wickets, diff);
+                runningWickets = Math.max(runningWickets, pt.cumWickets);
+            } else {
+                runningWickets += pt.wickets;
+                pt.cumWickets = runningWickets;
+            }
+        }
+
+        const targetWkts = Math.max(0, Number(totalWickets || 0));
+        if (targetWkts > runningWickets && normalized.length > 0) {
+            const missing = targetWkts - runningWickets;
+            normalized[normalized.length - 1].wickets += missing;
+            normalized[normalized.length - 1].cumWickets = targetWkts;
+        }
+
+        return normalized;
+    }
+
     function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats) {
         const innNode = getInningsNode(sourceData, innNum);
         const batTeam = cleanName(innNode && innNode.BatTeam)
@@ -1094,17 +1126,6 @@
         const rawSeries = (innNode && innNode.summary && Array.isArray(innNode.summary.overGraphSeries))
             ? innNode.summary.overGraphSeries
             : null;
-
-        let points = [];
-        if (rawSeries && rawSeries.length > 0) {
-            points = rawSeries.map((pt, idx) => ({
-                over: Number(pt.over || (idx + 1)),
-                runs: Number(pt.runs || 0),
-                cumRuns: Number(pt.cumRuns !== undefined ? pt.cumRuns : 0),
-                wickets: Number(pt.wickets || 0),
-                cumWickets: Number(pt.cumWickets !== undefined ? pt.cumWickets : 0)
-            }));
-        }
 
         const totalRuns = (innNode && innNode.Runs !== undefined)
             ? Number(innNode.Runs)
@@ -1129,6 +1150,23 @@
             : ((innNum === 1 && sourceData && sourceData.I1_Balls !== undefined)
                 ? Number(sourceData.I1_Balls)
                 : Number(fallbackBalls || 0));
+
+        let points = [];
+        if (rawSeries && rawSeries.length > 0) {
+            let accRuns = 0;
+            points = rawSeries.map((pt, idx) => {
+                const rVal = Number(pt.runs || 0);
+                accRuns = pt.cumRuns !== undefined ? Number(pt.cumRuns) : (accRuns + rVal);
+                return {
+                    over: Number(pt.over || (idx + 1)),
+                    runs: rVal,
+                    cumRuns: accRuns,
+                    wickets: Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0)),
+                    cumWickets: pt.cumWickets !== undefined ? Number(pt.cumWickets) : undefined
+                };
+            });
+            points = normalizeSeriesWickets(points, totalWickets);
+        }
 
         const batStats = (innNode && innNode.BatsmanStats)
             || (innNum === 1 && sourceData && sourceData.I1_BatsmanStats)
@@ -1166,6 +1204,7 @@
                     cumWickets: (i === ovCount) ? totalWickets : 0
                 });
             }
+            points = normalizeSeriesWickets(points, totalWickets);
         }
 
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
@@ -1192,9 +1231,9 @@
 
         ctx.beginPath();
         ctx.arc(0, 0, radius + 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(2, 3, 6, 0.85)';
+        ctx.fillStyle = 'rgba(2, 3, 6, 0.9)';
         ctx.fill();
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.8;
         ctx.strokeStyle = ringColor;
         ctx.stroke();
 
@@ -1216,7 +1255,7 @@
         ctx.moveTo(-radius * 0.85, 0);
         ctx.lineTo(radius * 0.85, 0);
         ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.9;
         ctx.stroke();
 
         ctx.restore();
@@ -1322,8 +1361,8 @@
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = padTop + plotH - 14 - (w * 20);
-                drawCricketBallMarker(ctx, xCenter, dotY, 7, '#fb923c', -0.5);
+                const dotY = Math.max(padTop + 14, yTop - 24 - (w * 20));
+                drawCricketBallMarker(ctx, xCenter, dotY, 7.5, '#fb923c', -0.5);
             }
 
             ctx.fillStyle = '#fde047';
@@ -1559,7 +1598,7 @@
             subEl.innerText = `1st Innings Only (${inn1Info.totalRuns}/${inn1Info.totalWickets} in ${inn1Info.oversText} Ov)`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-bar"></span>Runs / Over</span>
-                <span class="legend-item"><span class="legend-swatch-wkt-1"></span>Wicket</span>
+                <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
             `;
             drawFirstInningsBarChart(ctx, canvas.width, canvas.height, inn1Info);
             noteEl.innerText = `1ST INNINGS: ${inn1Info.batTeam.toUpperCase()} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV) — COMPARISON WILL SHOW IN 2ND INNINGS`;
@@ -1570,8 +1609,7 @@
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-inn1"></span>${inn1Info.batTeam}</span>
                 <span class="legend-item"><span class="legend-swatch-inn2"></span>${inn2Info.batTeam}</span>
-                <span class="legend-item"><span class="legend-swatch-wkt-1"></span>Wicket (Inn 1)</span>
-                <span class="legend-item"><span class="legend-swatch-wkt-2"></span>Wicket (Inn 2)</span>
+                <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
             `;
             drawSecondInningsComparisonChart(ctx, canvas.width, canvas.height, inn1Info, inn2Info, maxOvInt);
 

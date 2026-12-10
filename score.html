@@ -1172,8 +1172,7 @@
                 : Number(fallbackBalls || 0));
 
         let points = [];
-        const hasRealOverSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
-        if (hasRealOverSeries) {
+        if (rawSeries && rawSeries.length > 0) {
             let accRuns = 0;
             points = rawSeries.map((pt, idx) => {
                 const rVal = Number(pt.runs || 0);
@@ -1208,14 +1207,31 @@
         const totalOversDecimal = oversVal + (ballsVal / 6.0);
         const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
 
-        const hasActivity = hasRealOverSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
+        const hasActivity = points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
+
+        if (innNum !== 1 && points.length === 0 && (totalRuns > 0 || oversVal > 0 || ballsVal > 0)) {
+            const ovCount = Math.max(1, oversVal + (ballsVal > 0 ? 1 : 0));
+            const avgRuns = Math.floor(totalRuns / ovCount);
+            let acc = 0;
+            for (let i = 1; i <= ovCount; i++) {
+                const r = (i === ovCount) ? Math.max(0, totalRuns - acc) : avgRuns;
+                acc += r;
+                points.push({
+                    over: i,
+                    runs: r,
+                    cumRuns: acc,
+                    wickets: 0,
+                    cumWickets: 0
+                });
+            }
+            points = normalizeSeriesWickets(points, totalWickets);
+        }
 
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
 
         return {
             batTeam,
             points,
-            hasRealOverSeries,
             totalRuns,
             totalWickets,
             oversVal,
@@ -1294,7 +1310,7 @@
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
-        const pts = inn1Info.hasRealOverSeries ? (inn1Info.points || []) : [];
+        const pts = inn1Info.points || [];
         const maxRuns = Math.max(10, ...pts.map(p => Number(p.runs || 0)));
         const yMax = Math.ceil(maxRuns / 2) * 2;
         const gridSteps = 5;
@@ -1333,7 +1349,7 @@
             ctx.fillStyle = '#cbd5e1';
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('No per-over data available yet (average not shown)', padLeft + plotW / 2, padTop + plotH / 2);
+            ctx.fillText('No over data recorded yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
 
@@ -1377,10 +1393,10 @@
     }
 
     function drawSecondInningsComparisonChart(ctx, width, height, inn1Info, inn2Info, maxOversLimit) {
-        const padLeft = 74;
+        const padLeft = 64;
         const padRight = 28;
         const padTop = 26;
-        const padBottom = 52;
+        const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
@@ -1396,8 +1412,7 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText('RUNS', 10, padTop - 8);
+        ctx.fillText('RUNS', 8, padTop - 8);
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 1;
@@ -1413,7 +1428,7 @@
             ctx.moveTo(padLeft, y);
             ctx.lineTo(padLeft + plotW, y);
             ctx.stroke();
-            ctx.fillText(String(val), padLeft - 12, y);
+            ctx.fillText(String(val), padLeft - 10, y);
         }
 
         ctx.strokeStyle = '#94a3b8';
@@ -1438,7 +1453,7 @@
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(`${ov}`, x, padTop + plotH + 12);
+            ctx.fillText(`${ov}`, x, padTop + plotH + 10);
         }
         if (maxOversCount > 1 && ((maxOversCount - 1) % stepTick !== 0)) {
             const xEnd = xForOver(maxOversCount);
@@ -1446,14 +1461,13 @@
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(`${maxOversCount}`, xEnd, padTop + plotH + 12);
+            ctx.fillText(`${maxOversCount}`, xEnd, padTop + plotH + 10);
         }
 
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('OVERS', 10, padTop + plotH + 18);
+        ctx.fillText('OVERS', 8, padTop + plotH + 12);
 
         const drawLineSeries = (seriesPts, lineColor, ringColor, isSecondInn) => {
             if (!seriesPts || seriesPts.length === 0) return;
@@ -1503,8 +1517,8 @@
                                 drawY = y + (offsetDir * w * 15);
                             }
                         }
-                        drawX = Math.max(padLeft + 10, Math.min(padLeft + plotW - 10, drawX));
-                        drawY = Math.max(padTop + 10, Math.min(padTop + plotH - 10, drawY));
+                        drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
+                        drawY = Math.max(padTop + 8, Math.min(padTop + plotH - 8, drawY));
                         drawCricketBallMarker(ctx, drawX, drawY, 6.5, ringColor, angle);
                     }
                 } else {

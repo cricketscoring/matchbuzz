@@ -439,6 +439,32 @@
             height: 335px;
             display: block;
         }
+        .stats-metrics-strip {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+        .metric-box {
+            background: #020306;
+            border: 1.5px solid #60a5fa;
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .metric-box-label {
+            color: #fde047;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .metric-box-val {
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 900;
+            margin-top: 3px;
+        }
         .comp-summary-table {
             margin-top: 12px;
             background: #020306;
@@ -506,6 +532,14 @@
             text-align: center;
             text-transform: uppercase;
             box-shadow: 0 4px 14px rgba(0,0,0,0.8);
+        }
+        @media (max-width: 640px) {
+            .stats-metrics-strip {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .comp-team-row {
+                grid-template-columns: 92px 1.2fr 1fr 1fr 1.1fr;
+            }
         }
     </style>
 </head>
@@ -615,14 +649,34 @@
             <div class="graph-card">
                 <div class="graph-header-row">
                     <div>
-                        <div class="graph-title" id="graphTitle">COMPARISON</div>
-                        <div class="graph-subtitle" id="graphSubtitle">1st Innings Over-by-Over Analysis</div>
+                        <div class="graph-title" id="graphTitle">OVER ANALYSIS</div>
+                        <div class="graph-subtitle" id="graphSubtitle"></div>
                     </div>
                     <div class="graph-legend" id="graphLegend"></div>
                 </div>
                 <div class="graph-canvas-wrap">
                     <canvas id="matchGraphCanvas" width="980" height="335"></canvas>
                 </div>
+
+                <div class="stats-metrics-strip" id="inn1MetricsStrip">
+                    <div class="metric-box">
+                        <div class="metric-box-label">RUN RATE</div>
+                        <div class="metric-box-val" id="inn1MetricRR">0.00</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-box-label">FOURS (4s)</div>
+                        <div class="metric-box-val" id="inn1Metric4s">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-box-label">SIXES (6s)</div>
+                        <div class="metric-box-val" id="inn1Metric6s">0</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-box-label">PROJECTED</div>
+                        <div class="metric-box-val" id="inn1MetricProj">0</div>
+                    </div>
+                </div>
+
                 <div class="comp-summary-table" id="compSummaryTable" style="display: none;">
                     <div class="comp-team-row team-a-row" id="compRowInn1">
                         <div class="comp-badge-cell" id="compTeam1Name">INN 1</div>
@@ -1126,20 +1180,8 @@
         const targetWkts = Math.max(0, Number(totalWickets || 0));
         if (targetWkts > runningWickets && normalized.length > 0) {
             const missing = targetWkts - runningWickets;
-            if (runningWickets === 0 && normalized.length > 1) {
-                for (let w = 0; w < missing; w++) {
-                    const targetIdx = Math.min(normalized.length - 1, Math.floor((w * normalized.length) / missing));
-                    normalized[targetIdx].wickets += 1;
-                }
-                let accW = 0;
-                for (let i = 0; i < normalized.length; i++) {
-                    accW += normalized[i].wickets;
-                    normalized[i].cumWickets = accW;
-                }
-            } else {
-                normalized[normalized.length - 1].wickets += missing;
-                normalized[normalized.length - 1].cumWickets = targetWkts;
-            }
+            normalized[normalized.length - 1].wickets += missing;
+            normalized[normalized.length - 1].cumWickets = targetWkts;
         }
 
         return normalized;
@@ -1183,8 +1225,9 @@
                 ? Number(sourceData.I1_Balls)
                 : Number(fallbackBalls || 0));
 
+        const hasRealSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
         let points = [];
-        if (rawSeries && rawSeries.length > 0) {
+        if (hasRealSeries) {
             let accRuns = 0;
             points = rawSeries.map((pt, idx) => {
                 const rVal = Number(pt.runs || 0);
@@ -1219,31 +1262,13 @@
         const totalOversDecimal = oversVal + (ballsVal / 6.0);
         const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
 
-        const hasActivity = points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
-
-        if (points.length === 0 && (totalRuns > 0 || oversVal > 0 || ballsVal > 0)) {
-            const ovCount = Math.max(1, oversVal + (ballsVal > 0 ? 1 : 0));
-            const avgRuns = Math.floor(totalRuns / ovCount);
-            let acc = 0;
-            for (let i = 1; i <= ovCount; i++) {
-                const r = (i === ovCount) ? Math.max(0, totalRuns - acc) : avgRuns;
-                acc += r;
-                points.push({
-                    over: i,
-                    runs: r,
-                    cumRuns: acc,
-                    wickets: 0,
-                    cumWickets: 0
-                });
-            }
-            points = normalizeSeriesWickets(points, totalWickets);
-        }
-
+        const hasActivity = hasRealSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
 
         return {
             batTeam,
             points,
+            hasRealSeries,
             totalRuns,
             totalWickets,
             oversVal,
@@ -1322,7 +1347,7 @@
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
-        const pts = inn1Info.points || [];
+        const pts = inn1Info.hasRealSeries ? (inn1Info.points || []) : [];
         const maxRuns = Math.max(10, ...pts.map(p => Number(p.runs || 0)));
         const yMax = Math.ceil(maxRuns / 2) * 2;
         const gridSteps = 5;
@@ -1359,11 +1384,14 @@
         ctx.stroke();
 
         if (pts.length === 0) {
-            ctx.fillStyle = '#cbd5e1';
+            ctx.fillStyle = '#fde047';
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('No over data recorded yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
+            ctx.fillText('Over-by-over series not saved in Firebase', padLeft + plotW / 2, padTop + plotH / 2 - 10);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 14px Arial';
+            ctx.fillText(`Current Score: ${inn1Info.batTeam} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} Ov)`, padLeft + plotW / 2, padTop + plotH / 2 + 16);
             return;
         }
 
@@ -1640,6 +1668,7 @@
         const titleEl = document.getElementById('graphTitle');
         const subEl = document.getElementById('graphSubtitle');
         const legendEl = document.getElementById('graphLegend');
+        const inn1StripEl = document.getElementById('inn1MetricsStrip');
         const compTableEl = document.getElementById('compSummaryTable');
         const noteEl = document.getElementById('graphStatusNote');
         const canvas = document.getElementById('matchGraphCanvas');
@@ -1649,16 +1678,26 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (!showComparison) {
+            if (inn1StripEl) inn1StripEl.style.display = 'grid';
             if (compTableEl) compTableEl.style.display = 'none';
-            titleEl.innerText = `${inn1Info.batTeam.toUpperCase()} — RUNS & WICKETS PER OVER`;
-            subEl.innerText = `1st Innings Only (${inn1Info.totalRuns}/${inn1Info.totalWickets} in ${inn1Info.oversText} Ov)`;
+
+            const projectedScore = Math.round(inn1Info.runRate * maxOvInt);
+
+            document.getElementById('inn1MetricRR').innerText = inn1Info.runRate.toFixed(2);
+            document.getElementById('inn1Metric4s').innerText = String(inn1Info.foursCount);
+            document.getElementById('inn1Metric6s').innerText = String(inn1Info.sixesCount);
+            document.getElementById('inn1MetricProj').innerText = String(projectedScore);
+
+            titleEl.innerText = `${inn1Info.batTeam.toUpperCase()} — ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText}/${maxOvInt} Ov)`;
+            subEl.innerText = `CRR: ${inn1Info.runRate.toFixed(2)}  |  Projected: ${projectedScore}`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-bar"></span>Runs / Over</span>
                 <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
             `;
             drawFirstInningsBarChart(ctx, canvas.width, canvas.height, inn1Info);
-            noteEl.innerText = `1ST INNINGS: ${inn1Info.batTeam.toUpperCase()} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV) — COMPARISON WILL SHOW IN 2ND INNINGS`;
+            noteEl.innerText = `${inn1Info.batTeam.toUpperCase()}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV)  |  RR: ${inn1Info.runRate.toFixed(2)}  |  4s: ${inn1Info.foursCount}  |  6s: ${inn1Info.sixesCount}  |  PROJ: ${projectedScore}`;
         } else {
+            if (inn1StripEl) inn1StripEl.style.display = 'none';
             if (compTableEl) compTableEl.style.display = 'block';
             titleEl.innerText = 'COMPARISON';
             subEl.innerText = `${inn1Info.batTeam} vs ${inn2Info.batTeam} — Cumulative Runs & Wickets`;

@@ -1151,6 +1151,7 @@
             runs: Math.max(0, Number(pt.runs || 0)),
             cumRuns: pt.cumRuns !== undefined ? Math.max(0, Number(pt.cumRuns)) : undefined,
             wickets: Math.max(0, Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0))),
+            wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls.map(b => Number(b || 0)).filter(b => b > 0) : [],
             cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null
         }));
 
@@ -1179,9 +1180,16 @@
 
         const targetWkts = Math.max(0, Number(totalWickets || 0));
         if (targetWkts > runningWickets && normalized.length > 0) {
-            const missing = targetWkts - runningWickets;
-            normalized[normalized.length - 1].wickets += missing;
-            normalized[normalized.length - 1].cumWickets = targetWkts;
+            let rem = targetWkts - runningWickets;
+            for (let i = normalized.length - 1; i >= 0 && rem > 0; i--) {
+                normalized[i].wickets += 1;
+                rem -= 1;
+            }
+            let cW = 0;
+            for (let i = 0; i < normalized.length; i++) {
+                cW += normalized[i].wickets;
+                normalized[i].cumWickets = cW;
+            }
         }
 
         return normalized;
@@ -1211,6 +1219,7 @@
                 runs: overRuns,
                 cumRuns: cumRuns,
                 wickets: 0,
+                wicketBalls: [],
                 cumWickets: 0
             });
         }
@@ -1231,7 +1240,12 @@
         }
 
         if (remainingWickets > 0 && pts.length > 0) {
-            pts[pts.length - 1].wickets += remainingWickets;
+            let idxCursor = pts.length - 1;
+            while (remainingWickets > 0) {
+                pts[idxCursor].wickets += 1;
+                remainingWickets -= 1;
+                idxCursor = idxCursor > 0 ? idxCursor - 1 : pts.length - 1;
+            }
         }
 
         let accW = 0;
@@ -1298,6 +1312,7 @@
                     runs: rVal,
                     cumRuns: accRuns,
                     wickets: Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0)),
+                    wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [],
                     cumWickets: pt.cumWickets !== undefined ? Number(pt.cumWickets) : undefined
                 };
             });
@@ -1482,9 +1497,13 @@
             ctx.textBaseline = 'bottom';
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
+            const wBalls = Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [];
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 12, yTop - 24 - (w * 17));
-                drawCricketBallMarker(ctx, xCenter, dotY, 6.5, '#fb923c', -0.5);
+                const bNum = wBalls[w] ? Math.max(1, Math.min(6, Number(wBalls[w]))) : (w + 1);
+                const ballOffsetX = wktsVal > 1 ? (((bNum - 1) / 5) - 0.5) * (barW * 0.75) : 0;
+                const dotX = Math.max(padLeft + 10, Math.min(padLeft + plotW - 10, xCenter + ballOffsetX));
+                const dotY = Math.max(padTop + 12, yTop - 24 - (w * 16));
+                drawCricketBallMarker(ctx, dotX, dotY, 6.5, '#fb923c', -0.5);
             }
 
             ctx.fillStyle = '#fde047';
@@ -1596,31 +1615,35 @@
             ctx.stroke();
             ctx.restore();
 
+            const overSpanW = maxOversCount > 1 ? (plotW / (maxOversCount - 1)) : 28;
+
             seriesPts.forEach((pt, idx) => {
                 const ovNum = Number(pt.over || (idx + 1));
                 const x = xForOver(ovNum);
                 const y = yForRuns(pt.cumRuns);
                 const wkts = Number(pt.wickets || 0);
+                const wBalls = Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [];
 
                 if (wkts > 0) {
                     const angle = isSecondInn ? -0.65 : 0.45;
                     const prevPt = idx > 0 ? seriesPts[idx - 1] : null;
-                    const prevX = prevPt ? xForOver(Number(prevPt.over || idx)) : x;
+                    const prevX = prevPt ? xForOver(Number(prevPt.over || idx)) : Math.max(padLeft, x - overSpanW);
                     const prevY = prevPt ? yForRuns(prevPt.cumRuns) : y;
 
                     for (let w = 0; w < wkts; w++) {
                         let drawX = x;
                         let drawY = y;
-                        if (wkts > 1) {
-                            const t = (w + 1) / wkts;
-                            if (prevPt && (Math.abs(x - prevX) > 12 || Math.abs(y - prevY) > 12)) {
-                                drawX = prevX + (x - prevX) * t;
-                                drawY = prevY + (y - prevY) * t;
-                            } else {
-                                const offsetDir = isSecondInn ? 1 : -1;
-                                drawY = y + (offsetDir * w * 15);
-                            }
+
+                        if (wBalls[w] && Number(wBalls[w]) >= 1 && Number(wBalls[w]) <= 6) {
+                            const frac = (Number(wBalls[w]) - 1) / 5;
+                            drawX = prevX + ((x - prevX) * frac);
+                            drawY = prevY + ((y - prevY) * frac);
+                        } else if (wkts > 1) {
+                            const t = (w + 0.5) / wkts;
+                            drawX = prevX + ((x - prevX) * t);
+                            drawY = prevY + ((y - prevY) * t);
                         }
+
                         drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
                         drawY = Math.max(padTop + 8, Math.min(padTop + plotH - 8, drawY));
                         drawCricketBallMarker(ctx, drawX, drawY, 6.5, ringColor, angle);

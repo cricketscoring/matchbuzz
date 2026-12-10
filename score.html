@@ -1093,12 +1093,22 @@
     function normalizeSeriesWickets(points, totalWickets) {
         if (!Array.isArray(points) || points.length === 0) return [];
         const normalized = points.map((pt, idx) => ({
-            over: Number(pt.over || (idx + 1)),
-            runs: Number(pt.runs || 0),
-            cumRuns: Number(pt.cumRuns !== undefined ? pt.cumRuns : 0),
+            over: Math.max(1, Number(pt.over || (idx + 1))),
+            runs: Math.max(0, Number(pt.runs || 0)),
+            cumRuns: pt.cumRuns !== undefined ? Math.max(0, Number(pt.cumRuns)) : undefined,
             wickets: Math.max(0, Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0))),
             cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null
         }));
+
+        let accRuns = 0;
+        for (let i = 0; i < normalized.length; i++) {
+            if (normalized[i].cumRuns === undefined || Number.isNaN(normalized[i].cumRuns)) {
+                accRuns += normalized[i].runs;
+                normalized[i].cumRuns = accRuns;
+            } else {
+                accRuns = Math.max(accRuns, normalized[i].cumRuns);
+            }
+        }
 
         let runningWickets = 0;
         for (let i = 0; i < normalized.length; i++) {
@@ -1145,7 +1155,9 @@
 
         const rawSeries = (innNode && innNode.summary && Array.isArray(innNode.summary.overGraphSeries))
             ? innNode.summary.overGraphSeries
-            : null;
+            : ((sourceData && sourceData.summary && Array.isArray(sourceData.summary.overGraphSeries) && innNum === 1)
+                ? sourceData.summary.overGraphSeries
+                : null);
 
         const totalRuns = (innNode && innNode.Runs !== undefined)
             ? Number(innNode.Runs)
@@ -1209,7 +1221,7 @@
 
         const hasActivity = points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
 
-        if (innNum !== 1 && points.length === 0 && (totalRuns > 0 || oversVal > 0 || ballsVal > 0)) {
+        if (points.length === 0 && (totalRuns > 0 || oversVal > 0 || ballsVal > 0)) {
             const ovCount = Math.max(1, oversVal + (ballsVal > 0 ? 1 : 0));
             const avgRuns = Math.floor(totalRuns / ovCount);
             let acc = 0;
@@ -1305,7 +1317,7 @@
     function drawFirstInningsBarChart(ctx, width, height, inn1Info) {
         const padLeft = 62;
         const padRight = 24;
-        const padTop = 26;
+        const padTop = 28;
         const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
@@ -1318,7 +1330,8 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 10, padTop - 8);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('RUNS', 10, padTop - 10);
 
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
         ctx.lineWidth = 1;
@@ -1349,6 +1362,7 @@
             ctx.fillStyle = '#cbd5e1';
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             ctx.fillText('No over data recorded yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
@@ -1381,7 +1395,7 @@
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 12, yTop - 22 - (w * 17));
+                const dotY = Math.max(padTop + 12, yTop - 24 - (w * 17));
                 drawCricketBallMarker(ctx, xCenter, dotY, 6.5, '#fb923c', -0.5);
             }
 
@@ -1395,7 +1409,7 @@
     function drawSecondInningsComparisonChart(ctx, width, height, inn1Info, inn2Info, maxOversLimit) {
         const padLeft = 64;
         const padRight = 28;
-        const padTop = 26;
+        const padTop = 28;
         const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
@@ -1412,7 +1426,8 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 8, padTop - 8);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('RUNS', 8, padTop - 10);
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 1;
@@ -1467,7 +1482,8 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('OVERS', 8, padTop + plotH + 12);
+        ctx.textBaseline = 'top';
+        ctx.fillText('OVERS', 8, padTop + plotH + 11);
 
         const drawLineSeries = (seriesPts, lineColor, ringColor, isSecondInn) => {
             if (!seriesPts || seriesPts.length === 0) return;

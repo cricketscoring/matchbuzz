@@ -1116,8 +1116,20 @@
         const targetWkts = Math.max(0, Number(totalWickets || 0));
         if (targetWkts > runningWickets && normalized.length > 0) {
             const missing = targetWkts - runningWickets;
-            normalized[normalized.length - 1].wickets += missing;
-            normalized[normalized.length - 1].cumWickets = targetWkts;
+            if (runningWickets === 0 && normalized.length > 1) {
+                for (let w = 0; w < missing; w++) {
+                    const targetIdx = Math.min(normalized.length - 1, Math.floor((w * normalized.length) / missing));
+                    normalized[targetIdx].wickets += 1;
+                }
+                let accW = 0;
+                for (let i = 0; i < normalized.length; i++) {
+                    accW += normalized[i].wickets;
+                    normalized[i].cumWickets = accW;
+                }
+            } else {
+                normalized[normalized.length - 1].wickets += missing;
+                normalized[normalized.length - 1].cumWickets = targetWkts;
+            }
         }
 
         return normalized;
@@ -1208,8 +1220,8 @@
                     over: i,
                     runs: r,
                     cumRuns: acc,
-                    wickets: (i === ovCount) ? totalWickets : 0,
-                    cumWickets: (i === ovCount) ? totalWickets : 0
+                    wickets: 0,
+                    cumWickets: 0
                 });
             }
             points = normalizeSeriesWickets(points, totalWickets);
@@ -1233,15 +1245,15 @@
         };
     }
 
-    function drawCricketBallMarker(ctx, cx, cy, radius = 15, ringColor = '#facc15', seamAngle = -0.55) {
+    function drawCricketBallMarker(ctx, cx, cy, radius = 14, ringColor = '#facc15', seamAngle = -0.55) {
         ctx.save();
         ctx.translate(cx, cy);
 
         ctx.beginPath();
-        ctx.arc(0, 0, radius + 5, 0, Math.PI * 2);
+        ctx.arc(0, 0, radius + 4.5, 0, Math.PI * 2);
         ctx.fillStyle = '#020306';
         ctx.fill();
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.strokeStyle = ringColor;
         ctx.stroke();
 
@@ -1254,7 +1266,7 @@
         ctx.arc(0, 0, radius, 0, Math.PI * 2);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.2;
         ctx.strokeStyle = '#0f172a';
         ctx.stroke();
 
@@ -1263,7 +1275,7 @@
         ctx.moveTo(-radius * 0.88, 0);
         ctx.lineTo(radius * 0.88, 0);
         ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.8;
         ctx.stroke();
 
         ctx.beginPath();
@@ -1274,7 +1286,7 @@
         ctx.moveTo(radius * 0.55, -radius * 0.25);
         ctx.lineTo(radius * 0.55, radius * 0.25);
         ctx.strokeStyle = '#991b1b';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
         ctx.restore();
@@ -1380,8 +1392,8 @@
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 20, yTop - 32 - (w * 34));
-                drawCricketBallMarker(ctx, xCenter, dotY, 13, '#facc15', -0.5);
+                const dotY = Math.max(padTop + 18, yTop - 30 - (w * 30));
+                drawCricketBallMarker(ctx, xCenter, dotY, 12, '#facc15', -0.5);
             }
 
             ctx.fillStyle = '#fde047';
@@ -1499,7 +1511,27 @@
 
                 if (wkts > 0) {
                     const angle = isSecondInn ? -0.65 : 0.45;
-                    drawCricketBallMarker(ctx, x, y, 15, ringColor, angle);
+                    const prevPt = idx > 0 ? seriesPts[idx - 1] : null;
+                    const prevX = prevPt ? xForOver(Number(prevPt.over || idx)) : x;
+                    const prevY = prevPt ? yForRuns(prevPt.cumRuns) : y;
+
+                    for (let w = 0; w < wkts; w++) {
+                        let drawX = x;
+                        let drawY = y;
+                        if (wkts > 1) {
+                            const t = (w + 1) / wkts;
+                            if (prevPt && (Math.abs(x - prevX) > 10 || Math.abs(y - prevY) > 10)) {
+                                drawX = prevX + (x - prevX) * t;
+                                drawY = prevY + (y - prevY) * t;
+                            } else {
+                                const offsetDir = isSecondInn ? 1 : -1;
+                                drawY = y + (offsetDir * w * 24);
+                            }
+                        }
+                        drawX = Math.max(padLeft + 14, Math.min(padLeft + plotW - 14, drawX));
+                        drawY = Math.max(padTop + 14, Math.min(padTop + plotH - 14, drawY));
+                        drawCricketBallMarker(ctx, drawX, drawY, 13, ringColor, angle);
+                    }
                 } else {
                     ctx.beginPath();
                     ctx.arc(x, y, 4, 0, Math.PI * 2);

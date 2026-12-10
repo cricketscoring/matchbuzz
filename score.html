@@ -394,6 +394,7 @@
             text-shadow: 0 2px 8px rgba(0,0,0,0.85);
         }
         .graph-subtitle {
+            display: none;
             font-size: 14px;
             font-weight: bold;
             color: #fde047;
@@ -436,7 +437,7 @@
         #matchGraphCanvas {
             width: 100%;
             min-width: 580px;
-            height: 335px;
+            height: 345px;
             display: block;
         }
         .comp-summary-table {
@@ -616,12 +617,12 @@
                 <div class="graph-header-row">
                     <div>
                         <div class="graph-title" id="graphTitle">COMPARISON</div>
-                        <div class="graph-subtitle" id="graphSubtitle">1st Innings Over-by-Over Analysis</div>
+                        <div class="graph-subtitle" id="graphSubtitle"></div>
                     </div>
                     <div class="graph-legend" id="graphLegend"></div>
                 </div>
                 <div class="graph-canvas-wrap">
-                    <canvas id="matchGraphCanvas" width="980" height="335"></canvas>
+                    <canvas id="matchGraphCanvas" width="980" height="345"></canvas>
                 </div>
                 <div class="comp-summary-table" id="compSummaryTable" style="display: none;">
                     <div class="comp-team-row team-a-row" id="compRowInn1">
@@ -1306,7 +1307,7 @@
         const padLeft = 62;
         const padRight = 24;
         const padTop = 26;
-        const padBottom = 46;
+        const padBottom = 56;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
@@ -1349,7 +1350,7 @@
             ctx.fillStyle = '#cbd5e1';
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('No over data recorded yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
+            ctx.fillText('No over data yet', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
 
@@ -1375,20 +1376,21 @@
             ctx.strokeRect(xLeft, yTop, barW, barH);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 14px Arial';
+            ctx.font = 'bold 15px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
-            for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 12, yTop - 22 - (w * 17));
-                drawCricketBallMarker(ctx, xCenter, dotY, 6.5, '#fb923c', -0.5);
-            }
-
             ctx.fillStyle = '#fde047';
             ctx.font = 'bold 13px Arial';
             ctx.textBaseline = 'top';
-            ctx.fillText(`O${pt.over || (idx + 1)}`, xCenter, padTop + plotH + 10);
+            ctx.fillText(`O${pt.over || (idx + 1)}`, xCenter, padTop + plotH + 8);
+
+            for (let w = 0; w < wktsVal; w++) {
+                const ballX = xCenter - ((wktsVal - 1) * 8) + (w * 16);
+                const ballY = padTop + plotH + 34;
+                drawCricketBallMarker(ctx, ballX, ballY, 6.5, '#fb923c', -0.5);
+            }
         });
     }
 
@@ -1632,20 +1634,23 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+        if (subEl) {
+            subEl.innerText = '';
+            subEl.style.display = 'none';
+        }
+
         if (!showComparison) {
             if (compTableEl) compTableEl.style.display = 'none';
             titleEl.innerText = `${inn1Info.batTeam.toUpperCase()} — RUNS & WICKETS PER OVER`;
-            subEl.innerText = `1st Innings Only (${inn1Info.totalRuns}/${inn1Info.totalWickets} in ${inn1Info.oversText} Ov)`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-bar"></span>Runs / Over</span>
                 <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
             `;
             drawFirstInningsBarChart(ctx, canvas.width, canvas.height, inn1Info);
-            noteEl.innerText = `1ST INNINGS: ${inn1Info.batTeam.toUpperCase()} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV) — COMPARISON WILL SHOW IN 2ND INNINGS`;
+            noteEl.innerText = `${inn1Info.batTeam.toUpperCase()} • ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} / ${maxOvInt} OV)`;
         } else {
             if (compTableEl) compTableEl.style.display = 'block';
             titleEl.innerText = 'COMPARISON';
-            subEl.innerText = `${inn1Info.batTeam} vs ${inn2Info.batTeam} — Cumulative Runs & Wickets`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-inn1"></span>${inn1Info.batTeam}</span>
                 <span class="legend-item"><span class="legend-swatch-inn2"></span>${inn2Info.batTeam}</span>

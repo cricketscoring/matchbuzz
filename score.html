@@ -414,12 +414,12 @@
         .legend-item { display: inline-flex; align-items: center; gap: 6px; }
         .legend-swatch-bar { width: 15px; height: 15px; border-radius: 3px; background: #38bdf8; border: 1px solid #ffffff; display: inline-block; }
         .legend-swatch-wkt {
-            width: 20px;
-            height: 20px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            background: radial-gradient(circle at 32% 30%, #ffffff 0%, #f8fafc 60%, #cbd5e1 100%);
-            border: 3px solid #facc15;
-            box-shadow: 0 0 8px #facc15, inset 0 0 0 2px #dc2626;
+            background: #ffffff;
+            border: 2.5px solid #fb923c;
+            box-shadow: 0 0 0 1px #dc2626 inset;
             display: inline-block;
         }
         .legend-swatch-inn1 { width: 18px; height: 5px; border-radius: 2px; background: #fde047; display: inline-block; }
@@ -1245,48 +1245,37 @@
         };
     }
 
-    function drawCricketBallMarker(ctx, cx, cy, radius = 14, ringColor = '#facc15', seamAngle = -0.55) {
+    function drawCricketBallMarker(ctx, cx, cy, radius = 6.5, ringColor = '#fb923c', seamAngle = -0.55) {
         ctx.save();
         ctx.translate(cx, cy);
 
         ctx.beginPath();
-        ctx.arc(0, 0, radius + 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = '#020306';
+        ctx.arc(0, 0, radius + 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(2, 3, 6, 0.85)';
         ctx.fill();
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 2;
         ctx.strokeStyle = ringColor;
         ctx.stroke();
 
-        const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.12, 0, 0, radius);
+        const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
         grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.68, '#f1f5f9');
+        grad.addColorStop(0.7, '#f8fafc');
         grad.addColorStop(1, '#cbd5e1');
 
         ctx.beginPath();
         ctx.arc(0, 0, radius, 0, Math.PI * 2);
         ctx.fillStyle = grad;
         ctx.fill();
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = '#0f172a';
         ctx.stroke();
 
         ctx.rotate(seamAngle);
         ctx.beginPath();
-        ctx.moveTo(-radius * 0.88, 0);
-        ctx.lineTo(radius * 0.88, 0);
+        ctx.moveTo(-radius * 0.85, 0);
+        ctx.lineTo(radius * 0.85, 0);
         ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 2.8;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(-radius * 0.55, -radius * 0.25);
-        ctx.lineTo(-radius * 0.55, radius * 0.25);
-        ctx.moveTo(0, -radius * 0.28);
-        ctx.lineTo(0, radius * 0.28);
-        ctx.moveTo(radius * 0.55, -radius * 0.25);
-        ctx.lineTo(radius * 0.55, radius * 0.25);
-        ctx.strokeStyle = '#991b1b';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
         ctx.restore();
@@ -1316,7 +1305,7 @@
     function drawFirstInningsBarChart(ctx, width, height, inn1Info) {
         const padLeft = 62;
         const padRight = 24;
-        const padTop = 30;
+        const padTop = 26;
         const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
@@ -1329,7 +1318,7 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 10, padTop - 10);
+        ctx.fillText('RUNS', 10, padTop - 8);
 
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
         ctx.lineWidth = 1;
@@ -1392,8 +1381,8 @@
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 18, yTop - 30 - (w * 30));
-                drawCricketBallMarker(ctx, xCenter, dotY, 12, '#facc15', -0.5);
+                const dotY = Math.max(padTop + 12, yTop - 22 - (w * 17));
+                drawCricketBallMarker(ctx, xCenter, dotY, 6.5, '#fb923c', -0.5);
             }
 
             ctx.fillStyle = '#fde047';
@@ -1405,8 +1394,8 @@
 
     function drawSecondInningsComparisonChart(ctx, width, height, inn1Info, inn2Info, maxOversLimit) {
         const padLeft = 64;
-        const padRight = 32;
-        const padTop = 30;
+        const padRight = 28;
+        const padTop = 26;
         const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
@@ -1423,7 +1412,7 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 8, padTop - 10);
+        ctx.fillText('RUNS', 8, padTop - 8);
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 1;
@@ -1520,21 +1509,21 @@
                         let drawY = y;
                         if (wkts > 1) {
                             const t = (w + 1) / wkts;
-                            if (prevPt && (Math.abs(x - prevX) > 10 || Math.abs(y - prevY) > 10)) {
+                            if (prevPt && (Math.abs(x - prevX) > 12 || Math.abs(y - prevY) > 12)) {
                                 drawX = prevX + (x - prevX) * t;
                                 drawY = prevY + (y - prevY) * t;
                             } else {
                                 const offsetDir = isSecondInn ? 1 : -1;
-                                drawY = y + (offsetDir * w * 24);
+                                drawY = y + (offsetDir * w * 15);
                             }
                         }
-                        drawX = Math.max(padLeft + 14, Math.min(padLeft + plotW - 14, drawX));
-                        drawY = Math.max(padTop + 14, Math.min(padTop + plotH - 14, drawY));
-                        drawCricketBallMarker(ctx, drawX, drawY, 13, ringColor, angle);
+                        drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
+                        drawY = Math.max(padTop + 8, Math.min(padTop + plotH - 8, drawY));
+                        drawCricketBallMarker(ctx, drawX, drawY, 6.5, ringColor, angle);
                     }
                 } else {
                     ctx.beginPath();
-                    ctx.arc(x, y, 4, 0, Math.PI * 2);
+                    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
                     ctx.fillStyle = lineColor;
                     ctx.fill();
                 }

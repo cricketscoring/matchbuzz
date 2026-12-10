@@ -394,7 +394,6 @@
             text-shadow: 0 2px 8px rgba(0,0,0,0.85);
         }
         .graph-subtitle {
-            display: none;
             font-size: 14px;
             font-weight: bold;
             color: #fde047;
@@ -437,7 +436,7 @@
         #matchGraphCanvas {
             width: 100%;
             min-width: 580px;
-            height: 345px;
+            height: 335px;
             display: block;
         }
         .comp-summary-table {
@@ -617,12 +616,12 @@
                 <div class="graph-header-row">
                     <div>
                         <div class="graph-title" id="graphTitle">COMPARISON</div>
-                        <div class="graph-subtitle" id="graphSubtitle"></div>
+                        <div class="graph-subtitle" id="graphSubtitle">1st Innings Over-by-Over Analysis</div>
                     </div>
                     <div class="graph-legend" id="graphLegend"></div>
                 </div>
                 <div class="graph-canvas-wrap">
-                    <canvas id="matchGraphCanvas" width="980" height="345"></canvas>
+                    <canvas id="matchGraphCanvas" width="980" height="335"></canvas>
                 </div>
                 <div class="comp-summary-table" id="compSummaryTable" style="display: none;">
                     <div class="comp-team-row team-a-row" id="compRowInn1">
@@ -1117,62 +1116,26 @@
         const targetWkts = Math.max(0, Number(totalWickets || 0));
         if (targetWkts > runningWickets && normalized.length > 0) {
             const missing = targetWkts - runningWickets;
-            normalized[normalized.length - 1].wickets += missing;
-            normalized[normalized.length - 1].cumWickets = targetWkts;
+            if (runningWickets === 0 && normalized.length > 1) {
+                for (let w = 0; w < missing; w++) {
+                    const targetIdx = Math.min(normalized.length - 1, Math.floor((w * normalized.length) / missing));
+                    normalized[targetIdx].wickets += 1;
+                }
+                let accW = 0;
+                for (let i = 0; i < normalized.length; i++) {
+                    accW += normalized[i].wickets;
+                    normalized[i].cumWickets = accW;
+                }
+            } else {
+                normalized[normalized.length - 1].wickets += missing;
+                normalized[normalized.length - 1].cumWickets = targetWkts;
+            }
         }
 
         return normalized;
     }
 
-    function buildFallbackOverSeries(totalRuns, totalWickets, oversVal, ballsVal, bowlStats) {
-        const completedOvers = Math.max(0, Number(oversVal || 0));
-        const remBalls = Math.max(0, Number(ballsVal || 0));
-        const totalBars = completedOvers + (remBalls > 0 ? 1 : 0);
-        if (totalBars <= 0) return [];
-
-        const perOverWickets = new Array(totalBars).fill(0);
-        let bowlerWktsSum = 0;
-
-        if (bowlStats && typeof bowlStats === 'object') {
-            Object.values(bowlStats).forEach(st => {
-                if (!st || typeof st !== 'object') return;
-                const w = Math.max(0, getStatNumber(st, ['Wickets', 'wickets'], 0));
-                const b = Math.max(0, getStatNumber(st, ['Balls', 'balls'], 0));
-                if (w > 0) {
-                    bowlerWktsSum += w;
-                    const ovIdx = Math.min(totalBars - 1, Math.max(0, Math.floor(Math.max(0, b - 1) / 6)));
-                    perOverWickets[ovIdx] += w;
-                }
-            });
-        }
-
-        const targetWkts = Math.max(0, Number(totalWickets || 0));
-        if (targetWkts > bowlerWktsSum) {
-            perOverWickets[totalBars - 1] += (targetWkts - bowlerWktsSum);
-        }
-
-        const safeRuns = Math.max(0, Number(totalRuns || 0));
-        const baseRun = Math.floor(safeRuns / totalBars);
-        let remRuns = safeRuns - (baseRun * totalBars);
-
-        const pts = [];
-        let acc = 0;
-        for (let i = 0; i < totalBars; i++) {
-            const rVal = baseRun + (remRuns > 0 ? 1 : 0);
-            if (remRuns > 0) remRuns--;
-            acc += rVal;
-            pts.push({
-                over: i + 1,
-                runs: rVal,
-                cumRuns: acc,
-                wickets: perOverWickets[i]
-            });
-        }
-
-        return normalizeSeriesWickets(pts, totalWickets);
-    }
-
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats) {
+    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats) {
         const innNode = getInningsNode(sourceData, innNum);
         const batTeam = cleanName(innNode && innNode.BatTeam)
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
@@ -1208,13 +1171,9 @@
                 ? Number(sourceData.I1_Balls)
                 : Number(fallbackBalls || 0));
 
-        const bowlStats = (innNode && innNode.BowlerStats)
-            || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
-            || fallbackBowlStats
-            || {};
-
         let points = [];
-        if (rawSeries && rawSeries.length > 0) {
+        const hasRealOverSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
+        if (hasRealOverSeries) {
             let accRuns = 0;
             points = rawSeries.map((pt, idx) => {
                 const rVal = Number(pt.runs || 0);
@@ -1228,8 +1187,6 @@
                 };
             });
             points = normalizeSeriesWickets(points, totalWickets);
-        } else if (oversVal > 0 || ballsVal > 0 || totalRuns > 0 || totalWickets > 0) {
-            points = buildFallbackOverSeries(totalRuns, totalWickets, oversVal, ballsVal, bowlStats);
         }
 
         const batStats = (innNode && innNode.BatsmanStats)
@@ -1251,13 +1208,14 @@
         const totalOversDecimal = oversVal + (ballsVal / 6.0);
         const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
 
-        const hasActivity = points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
+        const hasActivity = hasRealOverSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
 
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
 
         return {
             batTeam,
             points,
+            hasRealOverSeries,
             totalRuns,
             totalWickets,
             oversVal,
@@ -1331,12 +1289,12 @@
     function drawFirstInningsBarChart(ctx, width, height, inn1Info) {
         const padLeft = 62;
         const padRight = 24;
-        const padTop = 34;
+        const padTop = 26;
         const padBottom = 46;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
-        const pts = inn1Info.points || [];
+        const pts = inn1Info.hasRealOverSeries ? (inn1Info.points || []) : [];
         const maxRuns = Math.max(10, ...pts.map(p => Number(p.runs || 0)));
         const yMax = Math.ceil(maxRuns / 2) * 2;
         const gridSteps = 5;
@@ -1344,7 +1302,7 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 10, padTop - 12);
+        ctx.fillText('RUNS', 10, padTop - 8);
 
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
         ctx.lineWidth = 1;
@@ -1375,7 +1333,7 @@
             ctx.fillStyle = '#cbd5e1';
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
-            ctx.fillText('No over data yet', padLeft + plotW / 2, padTop + plotH / 2);
+            ctx.fillText('No per-over data available yet (average not shown)', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
 
@@ -1401,13 +1359,13 @@
             ctx.strokeRect(xLeft, yTop, barW, barH);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 15px Arial';
+            ctx.font = 'bold 14px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
             ctx.fillText(String(runsVal), xCenter, yTop - 6);
 
             for (let w = 0; w < wktsVal; w++) {
-                const dotY = Math.max(padTop + 12, yTop - 26 - (w * 17));
+                const dotY = Math.max(padTop + 12, yTop - 22 - (w * 17));
                 drawCricketBallMarker(ctx, xCenter, dotY, 6.5, '#fb923c', -0.5);
             }
 
@@ -1419,10 +1377,10 @@
     }
 
     function drawSecondInningsComparisonChart(ctx, width, height, inn1Info, inn2Info, maxOversLimit) {
-        const padLeft = 64;
+        const padLeft = 74;
         const padRight = 28;
         const padTop = 26;
-        const padBottom = 46;
+        const padBottom = 52;
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
@@ -1438,7 +1396,8 @@
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('RUNS', 8, padTop - 8);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText('RUNS', 10, padTop - 8);
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 1;
@@ -1454,7 +1413,7 @@
             ctx.moveTo(padLeft, y);
             ctx.lineTo(padLeft + plotW, y);
             ctx.stroke();
-            ctx.fillText(String(val), padLeft - 10, y);
+            ctx.fillText(String(val), padLeft - 12, y);
         }
 
         ctx.strokeStyle = '#94a3b8';
@@ -1479,7 +1438,7 @@
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(`${ov}`, x, padTop + plotH + 10);
+            ctx.fillText(`${ov}`, x, padTop + plotH + 12);
         }
         if (maxOversCount > 1 && ((maxOversCount - 1) % stepTick !== 0)) {
             const xEnd = xForOver(maxOversCount);
@@ -1487,13 +1446,14 @@
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
-            ctx.fillText(`${maxOversCount}`, xEnd, padTop + plotH + 10);
+            ctx.fillText(`${maxOversCount}`, xEnd, padTop + plotH + 12);
         }
 
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 12px Arial';
         ctx.textAlign = 'left';
-        ctx.fillText('OVERS', 8, padTop + plotH + 12);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('OVERS', 10, padTop + plotH + 18);
 
         const drawLineSeries = (seriesPts, lineColor, ringColor, isSecondInn) => {
             if (!seriesPts || seriesPts.length === 0) return;
@@ -1543,8 +1503,8 @@
                                 drawY = y + (offsetDir * w * 15);
                             }
                         }
-                        drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
-                        drawY = Math.max(padTop + 8, Math.min(padTop + plotH - 8, drawY));
+                        drawX = Math.max(padLeft + 10, Math.min(padLeft + plotW - 10, drawX));
+                        drawY = Math.max(padTop + 10, Math.min(padTop + plotH - 10, drawY));
                         drawCricketBallMarker(ctx, drawX, drawY, 6.5, ringColor, angle);
                     }
                 } else {
@@ -1558,19 +1518,6 @@
 
         drawLineSeries(p1, '#fde047', '#fb923c', false);
         drawLineSeries(p2, '#ff4d4d', '#38bdf8', true);
-    }
-
-    function buildFirstInningsStatusText(sourceData, inn1Info, maxOvInt) {
-        const rrStr = inn1Info.runRate.toFixed(2);
-        const ballsBowled = (Number(inn1Info.oversVal || 0) * 6) + Number(inn1Info.ballsVal || 0);
-        const totalBalls = Math.max(1, maxOvInt * 6);
-        const isOver = Boolean(sourceData && (sourceData.IsOver || sourceData.IsGameOver || sourceData.I1Ended));
-
-        if (isOver || ballsBowled >= totalBalls || ballsBowled === 0) {
-            return `RUN RATE: ${rrStr}`;
-        }
-        const projected = Math.round((Number(inn1Info.totalRuns || 0) / ballsBowled) * totalBalls);
-        return `RUN RATE: ${rrStr}  •  PROJECTED SCORE: ${projected}`;
     }
 
     function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode) {
@@ -1608,7 +1555,7 @@
             const ovLabel = Number.isInteger(oversRemaining) ? `${oversRemaining}` : oversRemaining.toFixed(1);
             return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rrr} RRR`;
         }
-        return `RUN RATE: ${inn2Info.runRate.toFixed(2)}`;
+        return `${inn2Info.batTeam}: ${inn2Info.totalRuns}/${inn2Info.totalWickets} (${inn2Info.oversDisplayStr}) vs ${inn1Info.batTeam}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversDisplayStr})`;
     }
 
     function renderMatchGraph() {
@@ -1644,8 +1591,7 @@
             !inn2Started ? sourceData.Wickets : 0,
             !inn2Started ? sourceData.Overs : 0,
             !inn2Started ? sourceData.Balls : 0,
-            !inn2Started ? sourceData.BatsmanStats : {},
-            !inn2Started ? sourceData.BowlerStats : {}
+            !inn2Started ? sourceData.BatsmanStats : {}
         );
 
         const inn2Info = extractOverSeriesFromData(
@@ -1656,8 +1602,7 @@
             inn2Started ? sourceData.Wickets : 0,
             inn2Started ? sourceData.Overs : 0,
             inn2Started ? sourceData.Balls : 0,
-            inn2Started ? sourceData.BatsmanStats : {},
-            inn2Started ? sourceData.BowlerStats : {}
+            inn2Started ? sourceData.BatsmanStats : {}
         );
 
         const showComparison = inn2Started || inn2Info.hasActivity;
@@ -1673,23 +1618,20 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        if (subEl) {
-            subEl.innerText = '';
-            subEl.style.display = 'none';
-        }
-
         if (!showComparison) {
             if (compTableEl) compTableEl.style.display = 'none';
             titleEl.innerText = `${inn1Info.batTeam.toUpperCase()} — RUNS & WICKETS PER OVER`;
+            subEl.innerText = `1st Innings Only (${inn1Info.totalRuns}/${inn1Info.totalWickets} in ${inn1Info.oversText} Ov)`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-bar"></span>Runs / Over</span>
                 <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
             `;
             drawFirstInningsBarChart(ctx, canvas.width, canvas.height, inn1Info);
-            noteEl.innerText = buildFirstInningsStatusText(sourceData, inn1Info, maxOvInt);
+            noteEl.innerText = `1ST INNINGS: ${inn1Info.batTeam.toUpperCase()} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV) — COMPARISON WILL SHOW IN 2ND INNINGS`;
         } else {
             if (compTableEl) compTableEl.style.display = 'block';
             titleEl.innerText = 'COMPARISON';
+            subEl.innerText = `${inn1Info.batTeam} vs ${inn2Info.batTeam} — Cumulative Runs & Wickets`;
             legendEl.innerHTML = `
                 <span class="legend-item"><span class="legend-swatch-inn1"></span>${inn1Info.batTeam}</span>
                 <span class="legend-item"><span class="legend-swatch-inn2"></span>${inn2Info.batTeam}</span>

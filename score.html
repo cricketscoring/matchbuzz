@@ -1187,7 +1187,63 @@
         return normalized;
     }
 
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats) {
+    function buildPointsFromActualScore(totalRuns, totalWickets, oversVal, ballsVal, bowlStats) {
+        const ballsBowled = Math.max(0, (Number(oversVal || 0) * 6) + Number(ballsVal || 0));
+        if (ballsBowled <= 0 && Number(totalRuns || 0) <= 0 && Number(totalWickets || 0) <= 0) {
+            return [];
+        }
+
+        const totalOversSteps = Math.max(1, Math.ceil(ballsBowled / 6));
+        const pts = [];
+
+        let prevCum = 0;
+        for (let ov = 1; ov <= totalOversSteps; ov++) {
+            const stepBalls = Math.min(ballsBowled, ov * 6);
+            const ratio = ballsBowled > 0 ? (stepBalls / ballsBowled) : 1;
+            const cumRuns = (ov === totalOversSteps)
+                ? Math.max(prevCum, Number(totalRuns || 0))
+                : Math.max(prevCum, Math.round(Number(totalRuns || 0) * ratio));
+            const overRuns = Math.max(0, cumRuns - prevCum);
+            prevCum = cumRuns;
+
+            pts.push({
+                over: ov,
+                runs: overRuns,
+                cumRuns: cumRuns,
+                wickets: 0,
+                cumWickets: 0
+            });
+        }
+
+        let remainingWickets = Math.max(0, Number(totalWickets || 0));
+        if (remainingWickets > 0 && bowlStats && typeof bowlStats === 'object') {
+            Object.values(bowlStats).forEach(bSt => {
+                if (!bSt || typeof bSt !== 'object') return;
+                const w = getStatNumber(bSt, ['Wickets', 'wickets'], 0);
+                const b = getStatNumber(bSt, ['Balls', 'balls'], 0);
+                if (w > 0 && b > 0) {
+                    const ovIdx = Math.min(pts.length - 1, Math.max(0, Math.ceil(b / 6) - 1));
+                    const assignW = Math.min(remainingWickets, w);
+                    pts[ovIdx].wickets += assignW;
+                    remainingWickets -= assignW;
+                }
+            });
+        }
+
+        if (remainingWickets > 0 && pts.length > 0) {
+            pts[pts.length - 1].wickets += remainingWickets;
+        }
+
+        let accW = 0;
+        pts.forEach(p => {
+            accW += p.wickets;
+            p.cumWickets = accW;
+        });
+
+        return pts;
+    }
+
+    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats) {
         const innNode = getInningsNode(sourceData, innNum);
         const batTeam = cleanName(innNode && innNode.BatTeam)
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
@@ -1225,6 +1281,11 @@
                 ? Number(sourceData.I1_Balls)
                 : Number(fallbackBalls || 0));
 
+        const bowlStats = (innNode && innNode.BowlerStats)
+            || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
+            || fallbackBowlStats
+            || {};
+
         const hasRealSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
         let points = [];
         if (hasRealSeries) {
@@ -1241,6 +1302,8 @@
                 };
             });
             points = normalizeSeriesWickets(points, totalWickets);
+        } else {
+            points = buildPointsFromActualScore(totalRuns, totalWickets, oversVal, ballsVal, bowlStats);
         }
 
         const batStats = (innNode && innNode.BatsmanStats)
@@ -1262,7 +1325,7 @@
         const totalOversDecimal = oversVal + (ballsVal / 6.0);
         const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
 
-        const hasActivity = hasRealSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
+        const hasActivity = hasRealSeries || points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
 
         return {
@@ -1347,7 +1410,7 @@
         const plotW = width - padLeft - padRight;
         const plotH = height - padTop - padBottom;
 
-        const pts = inn1Info.hasRealSeries ? (inn1Info.points || []) : [];
+        const pts = inn1Info.points || [];
         const maxRuns = Math.max(10, ...pts.map(p => Number(p.runs || 0)));
         const yMax = Math.ceil(maxRuns / 2) * 2;
         const gridSteps = 5;
@@ -1388,10 +1451,7 @@
             ctx.font = 'bold 18px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('Over-by-over series not saved in Firebase', padLeft + plotW / 2, padTop + plotH / 2 - 10);
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = 'bold 14px Arial';
-            ctx.fillText(`Current Score: ${inn1Info.batTeam} ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} Ov)`, padLeft + plotW / 2, padTop + plotH / 2 + 16);
+            ctx.fillText('No balls bowled yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
 
@@ -1649,7 +1709,8 @@
             !inn2Started ? sourceData.Wickets : 0,
             !inn2Started ? sourceData.Overs : 0,
             !inn2Started ? sourceData.Balls : 0,
-            !inn2Started ? sourceData.BatsmanStats : {}
+            !inn2Started ? sourceData.BatsmanStats : {},
+            !inn2Started ? sourceData.BowlerStats : {}
         );
 
         const inn2Info = extractOverSeriesFromData(
@@ -1660,7 +1721,8 @@
             inn2Started ? sourceData.Wickets : 0,
             inn2Started ? sourceData.Overs : 0,
             inn2Started ? sourceData.Balls : 0,
-            inn2Started ? sourceData.BatsmanStats : {}
+            inn2Started ? sourceData.BatsmanStats : {},
+            inn2Started ? sourceData.BowlerStats : {}
         );
 
         const showComparison = inn2Started || inn2Info.hasActivity;

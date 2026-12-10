@@ -1124,7 +1124,55 @@
         return normalized;
     }
 
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats) {
+    function buildFallbackOverSeries(totalRuns, totalWickets, oversVal, ballsVal, bowlStats) {
+        const completedOvers = Math.max(0, Number(oversVal || 0));
+        const remBalls = Math.max(0, Number(ballsVal || 0));
+        const totalBars = completedOvers + (remBalls > 0 ? 1 : 0);
+        if (totalBars <= 0) return [];
+
+        const perOverWickets = new Array(totalBars).fill(0);
+        let bowlerWktsSum = 0;
+
+        if (bowlStats && typeof bowlStats === 'object') {
+            Object.values(bowlStats).forEach(st => {
+                if (!st || typeof st !== 'object') return;
+                const w = Math.max(0, getStatNumber(st, ['Wickets', 'wickets'], 0));
+                const b = Math.max(0, getStatNumber(st, ['Balls', 'balls'], 0));
+                if (w > 0) {
+                    bowlerWktsSum += w;
+                    const ovIdx = Math.min(totalBars - 1, Math.max(0, Math.floor(Math.max(0, b - 1) / 6)));
+                    perOverWickets[ovIdx] += w;
+                }
+            });
+        }
+
+        const targetWkts = Math.max(0, Number(totalWickets || 0));
+        if (targetWkts > bowlerWktsSum) {
+            perOverWickets[totalBars - 1] += (targetWkts - bowlerWktsSum);
+        }
+
+        const safeRuns = Math.max(0, Number(totalRuns || 0));
+        const baseRun = Math.floor(safeRuns / totalBars);
+        let remRuns = safeRuns - (baseRun * totalBars);
+
+        const pts = [];
+        let acc = 0;
+        for (let i = 0; i < totalBars; i++) {
+            const rVal = baseRun + (remRuns > 0 ? 1 : 0);
+            if (remRuns > 0) remRuns--;
+            acc += rVal;
+            pts.push({
+                over: i + 1,
+                runs: rVal,
+                cumRuns: acc,
+                wickets: perOverWickets[i]
+            });
+        }
+
+        return normalizeSeriesWickets(pts, totalWickets);
+    }
+
+    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats) {
         const innNode = getInningsNode(sourceData, innNum);
         const batTeam = cleanName(innNode && innNode.BatTeam)
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
@@ -1160,6 +1208,11 @@
                 ? Number(sourceData.I1_Balls)
                 : Number(fallbackBalls || 0));
 
+        const bowlStats = (innNode && innNode.BowlerStats)
+            || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
+            || fallbackBowlStats
+            || {};
+
         let points = [];
         if (rawSeries && rawSeries.length > 0) {
             let accRuns = 0;
@@ -1175,6 +1228,8 @@
                 };
             });
             points = normalizeSeriesWickets(points, totalWickets);
+        } else if (oversVal > 0 || ballsVal > 0 || totalRuns > 0 || totalWickets > 0) {
+            points = buildFallbackOverSeries(totalRuns, totalWickets, oversVal, ballsVal, bowlStats);
         }
 
         const batStats = (innNode && innNode.BatsmanStats)
@@ -1589,7 +1644,8 @@
             !inn2Started ? sourceData.Wickets : 0,
             !inn2Started ? sourceData.Overs : 0,
             !inn2Started ? sourceData.Balls : 0,
-            !inn2Started ? sourceData.BatsmanStats : {}
+            !inn2Started ? sourceData.BatsmanStats : {},
+            !inn2Started ? sourceData.BowlerStats : {}
         );
 
         const inn2Info = extractOverSeriesFromData(
@@ -1600,7 +1656,8 @@
             inn2Started ? sourceData.Wickets : 0,
             inn2Started ? sourceData.Overs : 0,
             inn2Started ? sourceData.Balls : 0,
-            inn2Started ? sourceData.BatsmanStats : {}
+            inn2Started ? sourceData.BatsmanStats : {},
+            inn2Started ? sourceData.BowlerStats : {}
         );
 
         const showComparison = inn2Started || inn2Info.hasActivity;

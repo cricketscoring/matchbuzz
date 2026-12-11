@@ -944,9 +944,7 @@
         const lower = rawMsg.toLowerCase();
         const inn2Started = hasSecondInningsStarted(data, isSoMode);
         const runs = Number(data.Runs || 0);
-        const wickets = Number(data.Wickets || 0);
         const target = Number(data.Target || data.TargetRuns || 0);
-        const maxWicketsAllowed = Number(data.MaxWickets || (isSoMode ? 2 : 10)) || (isSoMode ? 2 : 10);
 
         if (inn2Started && target > 0) {
             if (runs >= target && lower.includes("won by") && lower.includes("run")) {
@@ -1144,7 +1142,53 @@
         };
     }
 
-    function normalizeSeriesWickets(points, totalWickets) {
+    function parseOversMapToPoints(oversMap) {
+        if (!oversMap) return [];
+        const entries = [];
+
+        if (Array.isArray(oversMap)) {
+            oversMap.forEach((val, idx) => {
+                if (val && typeof val === 'object') {
+                    entries.push({ ovNum: Number(val.over || (idx + 1)), val });
+                }
+            });
+        } else if (typeof oversMap === 'object') {
+            Object.entries(oversMap).forEach(([k, val]) => {
+                if (!val || typeof val !== 'object') return;
+                const match = String(k).match(/(\d+)/);
+                const ovNum = Number(val.over || (match ? parseInt(match[1], 10) : 0));
+                if (ovNum > 0) {
+                    entries.push({ ovNum, val });
+                }
+            });
+        }
+
+        entries.sort((a, b) => a.ovNum - b.ovNum);
+
+        let accRuns = 0;
+        let accWkts = 0;
+        return entries.map(({ ovNum, val }) => {
+            const rVal = Math.max(0, Number(val.runs !== undefined ? val.runs : (val.Runs || 0)));
+            const wVal = Math.max(0, Number(val.wickets !== undefined ? val.wickets : (val.Wickets !== undefined ? val.Wickets : (val.wkts || 0))));
+            const ballsCount = Math.max(0, Math.min(6, Number(val.balls !== undefined ? val.balls : (val.Balls || 0))));
+            accRuns += rVal;
+            accWkts += wVal;
+            const wBalls = Array.isArray(val.wicketBalls)
+                ? val.wicketBalls.map(b => Number(b || 0)).filter(b => b > 0)
+                : [];
+            return {
+                over: ovNum,
+                runs: rVal,
+                cumRuns: accRuns,
+                wickets: wVal,
+                wicketBalls: wBalls,
+                cumWickets: accWkts,
+                ballsInOver: ballsCount
+            };
+        });
+    }
+
+    function normalizeSeriesWickets(points, totalWickets, totalRuns) {
         if (!Array.isArray(points) || points.length === 0) return [];
         const normalized = points.map((pt, idx) => ({
             over: Math.max(1, Number(pt.over || (idx + 1))),
@@ -1152,7 +1196,8 @@
             cumRuns: pt.cumRuns !== undefined ? Math.max(0, Number(pt.cumRuns)) : undefined,
             wickets: Math.max(0, Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0))),
             wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls.map(b => Number(b || 0)).filter(b => b > 0) : [],
-            cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null
+            cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null,
+            ballsInOver: pt.ballsInOver !== undefined ? Math.max(0, Math.min(6, Number(pt.ballsInOver))) : 6
         }));
 
         let accRuns = 0;
@@ -1162,6 +1207,18 @@
                 normalized[i].cumRuns = accRuns;
             } else {
                 accRuns = Math.max(accRuns, normalized[i].cumRuns);
+            }
+        }
+
+        const expectedTotalRuns = Number(totalRuns);
+        if (!Number.isNaN(expectedTotalRuns) && expectedTotalRuns >= 0 && normalized.length > 0) {
+            const lastIdx = normalized.length - 1;
+            const currentLastCum = normalized[lastIdx].cumRuns;
+            if (currentLastCum !== expectedTotalRuns) {
+                const prevCum = lastIdx > 0 ? normalized[lastIdx - 1].cumRuns : 0;
+                const adjustedLastRuns = Math.max(0, expectedTotalRuns - prevCum);
+                normalized[lastIdx].runs = adjustedLastRuns;
+                normalized[lastIdx].cumRuns = prevCum + adjustedLastRuns;
             }
         }
 
@@ -1178,20 +1235,6 @@
             }
         }
 
-        const targetWkts = Math.max(0, Number(totalWickets || 0));
-        if (targetWkts > runningWickets && normalized.length > 0) {
-            let rem = targetWkts - runningWickets;
-            for (let i = normalized.length - 1; i >= 0 && rem > 0; i--) {
-                normalized[i].wickets += 1;
-                rem -= 1;
-            }
-            let cW = 0;
-            for (let i = 0; i < normalized.length; i++) {
-                cW += normalized[i].wickets;
-                normalized[i].cumWickets = cW;
-            }
-        }
-
         return normalized;
     }
 
@@ -1201,16 +1244,18 @@
             return [];
         }
 
-        const totalOversSteps = Math.max(1, Math.ceil(ballsBowled / 6));
+        const effectiveBalls = ballsBowled > 0 ? ballsBowled : 6;
+        const totalOversSteps = Math.max(1, Math.ceil(effectiveBalls / 6));
         const pts = [];
 
         let prevCum = 0;
         for (let ov = 1; ov <= totalOversSteps; ov++) {
-            const stepBalls = Math.min(ballsBowled, ov * 6);
-            const ratio = ballsBowled > 0 ? (stepBalls / ballsBowled) : 1;
+            const ovStartBall = (ov - 1) * 6;
+            const ovEndBall = Math.min(effectiveBalls, ov * 6);
+            const ballsInThisOv = Math.max(1, ovEndBall - ovStartBall);
             const cumRuns = (ov === totalOversSteps)
                 ? Math.max(prevCum, Number(totalRuns || 0))
-                : Math.max(prevCum, Math.round(Number(totalRuns || 0) * ratio));
+                : Math.max(prevCum, Math.floor((Number(totalRuns || 0) * ovEndBall) / effectiveBalls));
             const overRuns = Math.max(0, cumRuns - prevCum);
             prevCum = cumRuns;
 
@@ -1220,7 +1265,8 @@
                 cumRuns: cumRuns,
                 wickets: 0,
                 wicketBalls: [],
-                cumWickets: 0
+                cumWickets: 0,
+                ballsInOver: ballsInThisOv
             });
         }
 
@@ -1240,12 +1286,7 @@
         }
 
         if (remainingWickets > 0 && pts.length > 0) {
-            let idxCursor = pts.length - 1;
-            while (remainingWickets > 0) {
-                pts[idxCursor].wickets += 1;
-                remainingWickets -= 1;
-                idxCursor = idxCursor > 0 ? idxCursor - 1 : pts.length - 1;
-            }
+            pts[pts.length - 1].wickets += remainingWickets;
         }
 
         let accW = 0;
@@ -1257,7 +1298,7 @@
         return pts;
     }
 
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats) {
+    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag) {
         const innNode = getInningsNode(sourceData, innNum);
         const batTeam = cleanName(innNode && innNode.BatTeam)
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
@@ -1267,38 +1308,38 @@
 
         const rawSeries = (innNode && innNode.summary && Array.isArray(innNode.summary.overGraphSeries))
             ? innNode.summary.overGraphSeries
-            : ((sourceData && sourceData.summary && Array.isArray(sourceData.summary.overGraphSeries) && innNum === 1)
-                ? sourceData.summary.overGraphSeries
-                : null);
+            : ((innNode && innNode.oversMap) ? parseOversMapToPoints(innNode.oversMap)
+                : ((sourceData && sourceData.summary && Array.isArray(sourceData.summary.overGraphSeries) && innNum === 1)
+                    ? sourceData.summary.overGraphSeries
+                    : ((sourceData && sourceData.oversMap && innNum === 1) ? parseOversMapToPoints(sourceData.oversMap) : null)));
 
         const totalRuns = (innNode && innNode.Runs !== undefined)
             ? Number(innNode.Runs)
             : ((innNum === 1 && sourceData && sourceData.I1_Runs !== undefined)
                 ? Number(sourceData.I1_Runs)
-                : Number(fallbackRuns || 0));
+                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0)));
 
         const totalWickets = (innNode && innNode.Wickets !== undefined)
             ? Number(innNode.Wickets)
             : ((innNum === 1 && sourceData && sourceData.I1_Wickets !== undefined)
                 ? Number(sourceData.I1_Wickets)
-                : Number(fallbackWickets || 0));
+                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0)));
 
         const oversVal = (innNode && innNode.Overs !== undefined)
             ? Number(innNode.Overs)
             : ((innNum === 1 && sourceData && sourceData.I1_Overs !== undefined)
                 ? Number(sourceData.I1_Overs)
-                : Number(fallbackOvers || 0));
+                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackOvers || 0)));
 
         const ballsVal = (innNode && innNode.Balls !== undefined)
             ? Number(innNode.Balls)
             : ((innNum === 1 && sourceData && sourceData.I1_Balls !== undefined)
                 ? Number(sourceData.I1_Balls)
-                : Number(fallbackBalls || 0));
+                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackBalls || 0)));
 
         const bowlStats = (innNode && innNode.BowlerStats)
             || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
-            || fallbackBowlStats
-            || {};
+            || ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBowlStats || {}));
 
         const hasRealSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
         let points = [];
@@ -1313,18 +1354,18 @@
                     cumRuns: accRuns,
                     wickets: Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0)),
                     wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [],
-                    cumWickets: pt.cumWickets !== undefined ? Number(pt.cumWickets) : undefined
+                    cumWickets: pt.cumWickets !== undefined ? Number(pt.cumWickets) : undefined,
+                    ballsInOver: pt.ballsInOver !== undefined ? Number(pt.ballsInOver) : 6
                 };
             });
-            points = normalizeSeriesWickets(points, totalWickets);
+            points = normalizeSeriesWickets(points, totalWickets, totalRuns);
         } else {
             points = buildPointsFromActualScore(totalRuns, totalWickets, oversVal, ballsVal, bowlStats);
         }
 
         const batStats = (innNode && innNode.BatsmanStats)
             || (innNum === 1 && sourceData && sourceData.I1_BatsmanStats)
-            || fallbackBatStats
-            || {};
+            || ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBatStats || {}));
 
         let foursCount = 0;
         let sixesCount = 0;
@@ -1561,16 +1602,16 @@
         ctx.lineTo(padLeft + plotW, padTop + plotH);
         ctx.stroke();
 
-        const xForOver = (ovNum) => {
+        const xForOverPos = (overPos) => {
             if (maxOversCount <= 1) return padLeft + plotW / 2;
-            const clamped = Math.max(1, Math.min(maxOversCount, ovNum));
+            const clamped = Math.max(1, Math.min(maxOversCount, overPos));
             return padLeft + ((clamped - 1) / (maxOversCount - 1)) * plotW;
         };
         const yForRuns = (rVal) => padTop + plotH - ((Number(rVal || 0) / yMax) * plotH);
 
         const stepTick = maxOversCount > 25 ? 5 : 1;
         for (let ov = 1; ov <= maxOversCount; ov += stepTick) {
-            const x = xForOver(ov);
+            const x = xForOverPos(ov);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
@@ -1578,7 +1619,7 @@
             ctx.fillText(`${ov}`, x, padTop + plotH + 10);
         }
         if (maxOversCount > 1 && ((maxOversCount - 1) % stepTick !== 0)) {
-            const xEnd = xForOver(maxOversCount);
+            const xEnd = xForOverPos(maxOversCount);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 13px Arial';
             ctx.textAlign = 'center';
@@ -1592,7 +1633,22 @@
         ctx.textBaseline = 'top';
         ctx.fillText('OVERS', 8, padTop + plotH + 11);
 
-        const drawLineSeries = (seriesPts, lineColor, ringColor, isSecondInn) => {
+        const getPointPosition = (pt, idx, seriesPts, isSecondInn, innInfo) => {
+            const ovNum = Number(pt.over || (idx + 1));
+            const isLast = idx === seriesPts.length - 1;
+            let pos = ovNum;
+            if (isLast && innInfo && Number(innInfo.ballsVal || 0) > 0 && Number(innInfo.ballsVal || 0) < 6) {
+                const prevOv = Math.max(1, ovNum - 1);
+                pos = prevOv + (Number(innInfo.ballsVal || 0) / 6);
+            }
+            return {
+                x: xForOverPos(pos),
+                y: yForRuns(pt.cumRuns),
+                ovNum
+            };
+        };
+
+        const drawLineSeries = (seriesPts, lineColor, ringColor, isSecondInn, innInfo) => {
             if (!seriesPts || seriesPts.length === 0) return;
 
             ctx.save();
@@ -1606,9 +1662,7 @@
 
             ctx.beginPath();
             seriesPts.forEach((pt, idx) => {
-                const ovNum = Number(pt.over || (idx + 1));
-                const x = xForOver(ovNum);
-                const y = yForRuns(pt.cumRuns);
+                const { x, y } = getPointPosition(pt, idx, seriesPts, isSecondInn, innInfo);
                 if (idx === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             });
@@ -1618,17 +1672,15 @@
             const overSpanW = maxOversCount > 1 ? (plotW / (maxOversCount - 1)) : 28;
 
             seriesPts.forEach((pt, idx) => {
-                const ovNum = Number(pt.over || (idx + 1));
-                const x = xForOver(ovNum);
-                const y = yForRuns(pt.cumRuns);
+                const { x, y } = getPointPosition(pt, idx, seriesPts, isSecondInn, innInfo);
                 const wkts = Number(pt.wickets || 0);
                 const wBalls = Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [];
 
                 if (wkts > 0) {
                     const angle = isSecondInn ? -0.65 : 0.45;
-                    const prevPt = idx > 0 ? seriesPts[idx - 1] : null;
-                    const prevX = prevPt ? xForOver(Number(prevPt.over || idx)) : Math.max(padLeft, x - overSpanW);
-                    const prevY = prevPt ? yForRuns(prevPt.cumRuns) : y;
+                    const prevPos = idx > 0
+                        ? getPointPosition(seriesPts[idx - 1], idx - 1, seriesPts, isSecondInn, innInfo)
+                        : { x: Math.max(padLeft, x - overSpanW), y };
 
                     for (let w = 0; w < wkts; w++) {
                         let drawX = x;
@@ -1636,12 +1688,12 @@
 
                         if (wBalls[w] && Number(wBalls[w]) >= 1 && Number(wBalls[w]) <= 6) {
                             const frac = (Number(wBalls[w]) - 1) / 5;
-                            drawX = prevX + ((x - prevX) * frac);
-                            drawY = prevY + ((y - prevY) * frac);
+                            drawX = prevPos.x + ((x - prevPos.x) * frac);
+                            drawY = prevPos.y + ((y - prevPos.y) * frac);
                         } else if (wkts > 1) {
                             const t = (w + 0.5) / wkts;
-                            drawX = prevX + ((x - prevX) * t);
-                            drawY = prevY + ((y - prevY) * t);
+                            drawX = prevPos.x + ((x - prevPos.x) * t);
+                            drawY = prevPos.y + ((y - prevPos.y) * t);
                         }
 
                         drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
@@ -1657,8 +1709,8 @@
             });
         };
 
-        drawLineSeries(p1, '#fde047', '#fb923c', false);
-        drawLineSeries(p2, '#ff4d4d', '#38bdf8', true);
+        drawLineSeries(p1, '#fde047', '#fb923c', false, inn1Info);
+        drawLineSeries(p2, '#ff4d4d', '#38bdf8', true, inn2Info);
     }
 
     function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode) {
@@ -1733,7 +1785,8 @@
             !inn2Started ? sourceData.Overs : 0,
             !inn2Started ? sourceData.Balls : 0,
             !inn2Started ? sourceData.BatsmanStats : {},
-            !inn2Started ? sourceData.BowlerStats : {}
+            !inn2Started ? sourceData.BowlerStats : {},
+            inn2Started
         );
 
         const inn2Info = extractOverSeriesFromData(
@@ -1745,7 +1798,8 @@
             inn2Started ? sourceData.Overs : 0,
             inn2Started ? sourceData.Balls : 0,
             inn2Started ? sourceData.BatsmanStats : {},
-            inn2Started ? sourceData.BowlerStats : {}
+            inn2Started ? sourceData.BowlerStats : {},
+            inn2Started
         );
 
         const showComparison = inn2Started || inn2Info.hasActivity;

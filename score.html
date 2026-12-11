@@ -899,12 +899,23 @@
         return null;
     }
 
+    function getStructuredInningsNode(innNum) {
+        const structMatch = getStructuredMatchNode();
+        if (structMatch && structMatch.innings && typeof structMatch.innings === 'object') {
+            const node = structMatch.innings[innNum] || structMatch.innings[String(innNum)];
+            if (node && typeof node === 'object') return node;
+        }
+        return null;
+    }
+
     function getInningsNode(data, innNum) {
         if (!data || typeof data !== 'object') return null;
 
-        const directNode = data[`Innings_${innNum}`];
-        if (directNode && typeof directNode === 'object') {
-            return directNode;
+        if (data === globalMatchData) {
+            const sNode = getStructuredInningsNode(innNum);
+            if (sNode && typeof sNode === 'object') {
+                return sNode;
+            }
         }
 
         if (data.innings && typeof data.innings === 'object') {
@@ -914,14 +925,9 @@
             }
         }
 
-        if (data === globalMatchData) {
-            const structMatch = getStructuredMatchNode();
-            if (structMatch && structMatch.innings && typeof structMatch.innings === 'object') {
-                const sNode = structMatch.innings[innNum] || structMatch.innings[String(innNum)];
-                if (sNode && typeof sNode === 'object') {
-                    return sNode;
-                }
-            }
+        const directNode = data[`Innings_${innNum}`];
+        if (directNode && typeof directNode === 'object') {
+            return directNode;
         }
         return null;
     }
@@ -1453,21 +1459,13 @@
         return null;
     }
 
-    function getStructuredInningsNode(innNum) {
-        const structMatch = getStructuredMatchNode();
-        if (structMatch && structMatch.innings && typeof structMatch.innings === 'object') {
-            const node = structMatch.innings[innNum] || structMatch.innings[String(innNum)];
-            if (node && typeof node === 'object') return node;
-        }
-        return null;
-    }
-
     function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag, excludeTeamName, maxOvInt) {
-        const innNode = getInningsNode(sourceData, innNum);
         const structInnNode = (sourceData === globalMatchData) ? getStructuredInningsNode(innNum) : null;
+        const legacyInnNode = sourceData ? (sourceData[`Innings_${innNum}`] || (sourceData.innings && (sourceData.innings[innNum] || sourceData.innings[String(innNum)]))) : null;
+        const innNode = structInnNode || legacyInnNode;
 
-        let batTeam = cleanName(innNode && (innNode.BatTeam || (innNode.summary && innNode.summary.battingTeam)))
-            || cleanName(structInnNode && structInnNode.summary && structInnNode.summary.battingTeam)
+        let batTeam = cleanName(structInnNode && structInnNode.summary && structInnNode.summary.battingTeam)
+            || cleanName(innNode && (innNode.BatTeam || (innNode.summary && innNode.summary.battingTeam)))
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
             || (innNum === 2 ? cleanName(sourceData && (sourceData.I2_BatTeam || sourceData.BatTeam)) : "")
             || fallbackTeam
@@ -1478,29 +1476,43 @@
         }
 
         const savedFound = findSavedOverSeries(structInnNode)
-            || findSavedOverSeries(innNode)
+            || findSavedOverSeries(legacyInnNode)
             || (innNum === 1 ? findSavedOverSeries(sourceData) : null);
 
-        const nodeWithTotals = (structInnNode && structInnNode.totalRuns !== undefined) ? structInnNode : innNode;
+        const nodeWithTotals = (structInnNode && (structInnNode.totalRuns !== undefined || (structInnNode.summary && structInnNode.summary.totalRuns !== undefined)))
+            ? structInnNode
+            : innNode;
 
-        const totalRuns = (nodeWithTotals && (nodeWithTotals.Runs !== undefined || nodeWithTotals.totalRuns !== undefined))
-            ? Number(nodeWithTotals.Runs !== undefined ? nodeWithTotals.Runs : nodeWithTotals.totalRuns)
-            : ((innNum === 1 && sourceData && sourceData.I1_Runs !== undefined)
-                ? Number(sourceData.I1_Runs)
-                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Runs === undefined)
-                    ? 0
-                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0))));
+        const structRuns = structInnNode
+            ? (structInnNode.totalRuns !== undefined ? Number(structInnNode.totalRuns) : (structInnNode.summary && structInnNode.summary.totalRuns !== undefined ? Number(structInnNode.summary.totalRuns) : undefined))
+            : undefined;
 
-        const totalWickets = (nodeWithTotals && (nodeWithTotals.Wickets !== undefined || nodeWithTotals.wickets !== undefined))
-            ? Number(nodeWithTotals.Wickets !== undefined ? nodeWithTotals.Wickets : nodeWithTotals.wickets)
-            : ((innNum === 1 && sourceData && sourceData.I1_Wickets !== undefined)
-                ? Number(sourceData.I1_Wickets)
-                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Wickets === undefined)
-                    ? 0
-                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0))));
+        const totalRuns = structRuns !== undefined
+            ? structRuns
+            : ((nodeWithTotals && (nodeWithTotals.Runs !== undefined || nodeWithTotals.totalRuns !== undefined))
+                ? Number(nodeWithTotals.Runs !== undefined ? nodeWithTotals.Runs : nodeWithTotals.totalRuns)
+                : ((innNum === 1 && sourceData && sourceData.I1_Runs !== undefined)
+                    ? Number(sourceData.I1_Runs)
+                    : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Runs === undefined)
+                        ? 0
+                        : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0)))));
+
+        const structWickets = structInnNode
+            ? (structInnNode.wickets !== undefined ? Number(structInnNode.wickets) : (structInnNode.summary && structInnNode.summary.wickets !== undefined ? Number(structInnNode.summary.wickets) : undefined))
+            : undefined;
+
+        const totalWickets = structWickets !== undefined
+            ? structWickets
+            : ((nodeWithTotals && (nodeWithTotals.Wickets !== undefined || nodeWithTotals.wickets !== undefined))
+                ? Number(nodeWithTotals.Wickets !== undefined ? nodeWithTotals.Wickets : nodeWithTotals.wickets)
+                : ((innNum === 1 && sourceData && sourceData.I1_Wickets !== undefined)
+                    ? Number(sourceData.I1_Wickets)
+                    : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Wickets === undefined)
+                        ? 0
+                        : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0)))));
 
         const obParsed = getNodeOversAndBalls(
-            nodeWithTotals,
+            structInnNode || nodeWithTotals,
             (innNum === 1 && sourceData && sourceData.I1_Overs !== undefined)
                 ? Number(sourceData.I1_Overs)
                 : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Overs === undefined)
@@ -1524,8 +1536,8 @@
 
         const points = buildFullOverSeries(rawPts, maxOvInt, oversVal, ballsVal, totalRuns, totalWickets, innNum === 1);
 
-        const batStats = (innNode && innNode.BatsmanStats)
-            || (structInnNode && structInnNode.batting)
+        const batStats = (structInnNode && structInnNode.batting)
+            || (innNode && (innNode.BatsmanStats || innNode.batting))
             || (innNum === 1 && sourceData && sourceData.I1_BatsmanStats)
             || ((innNum === 1 && hasInn2StartedFlag && !sourceData.I1_BatsmanStats) ? {} : ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBatStats || {})));
 
@@ -1713,7 +1725,7 @@
 
             if (wktsVal > 0) {
                 const wBalls = Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [];
-                const gapAboveRunText = hasStarted ? 26 : 16;
+                const gapAboveRunText = hasStarted ? 28 : 16;
                 for (let w = 0; w < wktsVal; w++) {
                     const bNum = wBalls[w] ? Math.max(1, Math.min(6, Number(wBalls[w]))) : (w + 1);
                     const ballOffsetX = wktsVal > 1 ? (((bNum - 1) / 5) - 0.5) * Math.min(24, barW * 0.7) : 0;
@@ -1780,7 +1792,6 @@
         ctx.stroke();
 
         const xForOverPos = (overPos) => {
-            if (maxOversCount <= 1) return padLeft + plotW / 2;
             const clamped = Math.max(0, Math.min(maxOversCount, overPos));
             return padLeft + (clamped / maxOversCount) * plotW;
         };
@@ -1892,6 +1903,12 @@
         drawLineSeries(coords2, '#ff4d4d', '#38bdf8', true);
     }
 
+    function formatRemainingOversText(ballsRemaining) {
+        const remOv = Math.floor(ballsRemaining / 6);
+        const remBl = ballsRemaining % 6;
+        return remBl > 0 ? `${remOv}.${remBl}` : `${remOv}`;
+    }
+
     function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode) {
         const isOver = Boolean(sourceData && (sourceData.IsOver || sourceData.IsGameOver));
         const target = Number((sourceData && (sourceData.Target || sourceData.TargetRuns)) || (inn1Info.totalRuns + 1));
@@ -1899,13 +1916,13 @@
         const ballsBowled2 = (Number(inn2Info.oversVal || 0) * 6) + Number(inn2Info.ballsVal || 0);
         const totalBallsAllowed = Math.max(1, maxOvInt * 6);
         const ballsRemaining = Math.max(0, totalBallsAllowed - ballsBowled2);
-        const oversRemaining = ballsRemaining / 6;
+        const oversRemainingDecimal = ballsRemaining / 6;
         const runsNeeded = Math.max(0, target - Number(inn2Info.totalRuns || 0));
 
         if (!isOver && runsNeeded > 0 && ballsRemaining > 0) {
-            const rrr = (runsNeeded / oversRemaining).toFixed(2);
-            const ovLabel = Number.isInteger(oversRemaining) ? `${oversRemaining}` : oversRemaining.toFixed(1);
-            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rrr} RRR`;
+            const rrr = (runsNeeded / oversRemainingDecimal).toFixed(2);
+            const ovLabel = formatRemainingOversText(ballsRemaining);
+            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS (${ballsRemaining} BALLS) AT ${rrr} RRR`;
         }
 
         const verifiedMsg = getVerifiedResultMessage(sourceData, isOver, isSoMode);
@@ -1923,9 +1940,9 @@
             return `${inn1Info.batTeam} won by ${runsShort} ${runsShort === 1 ? 'run' : 'runs'}!`;
         }
         if (runsNeeded > 0 && ballsRemaining > 0) {
-            const rrr = (runsNeeded / oversRemaining).toFixed(2);
-            const ovLabel = Number.isInteger(oversRemaining) ? `${oversRemaining}` : oversRemaining.toFixed(1);
-            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS AT ${rrr} RRR`;
+            const rrr = (runsNeeded / oversRemainingDecimal).toFixed(2);
+            const ovLabel = formatRemainingOversText(ballsRemaining);
+            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS (${ballsRemaining} BALLS) AT ${rrr} RRR`;
         }
         return `${inn2Info.batTeam}: ${inn2Info.totalRuns}/${inn2Info.totalWickets} (${inn2Info.oversDisplayStr}) vs ${inn1Info.batTeam}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversDisplayStr})`;
     }

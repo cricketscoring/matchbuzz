@@ -1298,13 +1298,17 @@
         return pts;
     }
 
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag) {
+    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag, excludeTeamName) {
         const innNode = getInningsNode(sourceData, innNum);
-        const batTeam = cleanName(innNode && innNode.BatTeam)
+        let batTeam = cleanName(innNode && innNode.BatTeam)
             || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
-            || cleanName(sourceData && sourceData.BatTeam)
+            || (innNum === 2 ? cleanName(sourceData && (sourceData.I2_BatTeam || sourceData.BatTeam)) : "")
             || fallbackTeam
             || (innNum === 1 ? "1st Innings" : "2nd Innings");
+
+        if (excludeTeamName && batTeam.toLowerCase() === String(excludeTeamName).toLowerCase() && fallbackTeam && fallbackTeam.toLowerCase() !== String(excludeTeamName).toLowerCase()) {
+            batTeam = fallbackTeam;
+        }
 
         const rawSeries = (innNode && innNode.summary && Array.isArray(innNode.summary.overGraphSeries))
             ? innNode.summary.overGraphSeries
@@ -1317,29 +1321,37 @@
             ? Number(innNode.Runs)
             : ((innNum === 1 && sourceData && sourceData.I1_Runs !== undefined)
                 ? Number(sourceData.I1_Runs)
-                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0)));
+                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Runs === undefined)
+                    ? 0
+                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0))));
 
         const totalWickets = (innNode && innNode.Wickets !== undefined)
             ? Number(innNode.Wickets)
             : ((innNum === 1 && sourceData && sourceData.I1_Wickets !== undefined)
                 ? Number(sourceData.I1_Wickets)
-                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0)));
+                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Wickets === undefined)
+                    ? 0
+                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0))));
 
         const oversVal = (innNode && innNode.Overs !== undefined)
             ? Number(innNode.Overs)
             : ((innNum === 1 && sourceData && sourceData.I1_Overs !== undefined)
                 ? Number(sourceData.I1_Overs)
-                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackOvers || 0)));
+                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Overs === undefined)
+                    ? 0
+                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackOvers || 0))));
 
         const ballsVal = (innNode && innNode.Balls !== undefined)
             ? Number(innNode.Balls)
             : ((innNum === 1 && sourceData && sourceData.I1_Balls !== undefined)
                 ? Number(sourceData.I1_Balls)
-                : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackBalls || 0)));
+                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Balls === undefined)
+                    ? 0
+                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackBalls || 0))));
 
         const bowlStats = (innNode && innNode.BowlerStats)
             || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
-            || ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBowlStats || {}));
+            || ((innNum === 1 && hasInn2StartedFlag && !sourceData.I1_BowlerStats) ? {} : ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBowlStats || {})));
 
         const hasRealSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
         let points = [];
@@ -1365,7 +1377,7 @@
 
         const batStats = (innNode && innNode.BatsmanStats)
             || (innNum === 1 && sourceData && sourceData.I1_BatsmanStats)
-            || ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBatStats || {}));
+            || ((innNum === 1 && hasInn2StartedFlag && !sourceData.I1_BatsmanStats) ? {} : ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBatStats || {})));
 
         let foursCount = 0;
         let sixesCount = 0;
@@ -1776,30 +1788,37 @@
         const inn2Started = hasSecondInningsStarted(sourceData, isSoMode);
         const maxOvInt = isSoMode ? 1 : (parseInt(globalMatchData.OversLimit || globalMatchData.oversLimit || globalMatchData.overs || "20") || 20);
 
+        const preferredInn1Team = cleanName(sourceData.I1_BatTeam)
+            || (inn2Started && cleanName(sourceData.BatTeam) ? (cleanName(sourceData.BatTeam).toLowerCase() === team1.toLowerCase() ? team2 : team1) : team1);
+
         const inn1Info = extractOverSeriesFromData(
             sourceData,
             1,
-            team1,
+            preferredInn1Team,
             !inn2Started ? sourceData.Runs : 0,
             !inn2Started ? sourceData.Wickets : 0,
             !inn2Started ? sourceData.Overs : 0,
             !inn2Started ? sourceData.Balls : 0,
             !inn2Started ? sourceData.BatsmanStats : {},
             !inn2Started ? sourceData.BowlerStats : {},
-            inn2Started
+            inn2Started,
+            null
         );
+
+        const preferredInn2Team = inn1Info.batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
         const inn2Info = extractOverSeriesFromData(
             sourceData,
             2,
-            inn1Info.batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1,
+            preferredInn2Team,
             inn2Started ? sourceData.Runs : 0,
             inn2Started ? sourceData.Wickets : 0,
             inn2Started ? sourceData.Overs : 0,
             inn2Started ? sourceData.Balls : 0,
             inn2Started ? sourceData.BatsmanStats : {},
             inn2Started ? sourceData.BowlerStats : {},
-            inn2Started
+            inn2Started,
+            inn1Info.batTeam
         );
 
         const showComparison = inn2Started || inn2Info.hasActivity;

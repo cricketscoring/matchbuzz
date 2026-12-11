@@ -1148,17 +1148,31 @@
 
         if (Array.isArray(oversMap)) {
             oversMap.forEach((val, idx) => {
-                if (val && typeof val === 'object') {
-                    entries.push({ ovNum: Number(val.over || (idx + 1)), val });
+                if (val === undefined || val === null) return;
+                if (typeof val === 'object') {
+                    entries.push({ ovNum: Number(val.over || val.Over || (idx + 1)), val });
+                } else if (typeof val === 'number' || typeof val === 'string') {
+                    const numVal = Number(val);
+                    if (!Number.isNaN(numVal)) {
+                        entries.push({ ovNum: idx + 1, val: { over: idx + 1, runs: numVal } });
+                    }
                 }
             });
         } else if (typeof oversMap === 'object') {
             Object.entries(oversMap).forEach(([k, val]) => {
-                if (!val || typeof val !== 'object') return;
+                if (val === undefined || val === null) return;
                 const match = String(k).match(/(\d+)/);
-                const ovNum = Number(val.over || (match ? parseInt(match[1], 10) : 0));
-                if (ovNum > 0) {
-                    entries.push({ ovNum, val });
+                const keyOv = match ? parseInt(match[1], 10) : 0;
+                if (typeof val === 'object') {
+                    const ovNum = Number(val.over || val.Over || keyOv || 0);
+                    if (ovNum > 0) {
+                        entries.push({ ovNum, val });
+                    }
+                } else if ((typeof val === 'number' || typeof val === 'string') && keyOv > 0) {
+                    const numVal = Number(val);
+                    if (!Number.isNaN(numVal)) {
+                        entries.push({ ovNum: keyOv, val: { over: keyOv, runs: numVal } });
+                    }
                 }
             });
         }
@@ -1168,7 +1182,7 @@
         let accRuns = 0;
         let accWkts = 0;
         return entries.map(({ ovNum, val }) => {
-            const rVal = Math.max(0, Number(val.runs !== undefined ? val.runs : (val.Runs || 0)));
+            const rVal = Math.max(0, Number(val.runs !== undefined ? val.runs : (val.Runs !== undefined ? val.Runs : 0)));
             const wVal = Math.max(0, Number(val.wickets !== undefined ? val.wickets : (val.Wickets !== undefined ? val.Wickets : (val.wkts || 0))));
             const ballsCount = Math.max(0, Math.min(6, Number(val.balls !== undefined ? val.balls : (val.Balls || 0))));
             accRuns += rVal;
@@ -1210,18 +1224,6 @@
             }
         }
 
-        const expectedTotalRuns = Number(totalRuns);
-        if (!Number.isNaN(expectedTotalRuns) && expectedTotalRuns >= 0 && normalized.length > 0) {
-            const lastIdx = normalized.length - 1;
-            const currentLastCum = normalized[lastIdx].cumRuns;
-            if (currentLastCum !== expectedTotalRuns) {
-                const prevCum = lastIdx > 0 ? normalized[lastIdx - 1].cumRuns : 0;
-                const adjustedLastRuns = Math.max(0, expectedTotalRuns - prevCum);
-                normalized[lastIdx].runs = adjustedLastRuns;
-                normalized[lastIdx].cumRuns = prevCum + adjustedLastRuns;
-            }
-        }
-
         let runningWickets = 0;
         for (let i = 0; i < normalized.length; i++) {
             const pt = normalized[i];
@@ -1238,64 +1240,30 @@
         return normalized;
     }
 
-    function buildPointsFromActualScore(totalRuns, totalWickets, oversVal, ballsVal, bowlStats) {
-        const ballsBowled = Math.max(0, (Number(oversVal || 0) * 6) + Number(ballsVal || 0));
-        if (ballsBowled <= 0 && Number(totalRuns || 0) <= 0 && Number(totalWickets || 0) <= 0) {
-            return [];
+    function findSavedOverSeries(obj) {
+        if (!obj || typeof obj !== 'object') return null;
+        if (obj.summary && Array.isArray(obj.summary.overGraphSeries) && obj.summary.overGraphSeries.length > 0) {
+            return { series: obj.summary.overGraphSeries, isMap: false };
         }
-
-        const effectiveBalls = ballsBowled > 0 ? ballsBowled : 6;
-        const totalOversSteps = Math.max(1, Math.ceil(effectiveBalls / 6));
-        const pts = [];
-
-        let prevCum = 0;
-        for (let ov = 1; ov <= totalOversSteps; ov++) {
-            const ovStartBall = (ov - 1) * 6;
-            const ovEndBall = Math.min(effectiveBalls, ov * 6);
-            const ballsInThisOv = Math.max(1, ovEndBall - ovStartBall);
-            const cumRuns = (ov === totalOversSteps)
-                ? Math.max(prevCum, Number(totalRuns || 0))
-                : Math.max(prevCum, Math.floor((Number(totalRuns || 0) * ovEndBall) / effectiveBalls));
-            const overRuns = Math.max(0, cumRuns - prevCum);
-            prevCum = cumRuns;
-
-            pts.push({
-                over: ov,
-                runs: overRuns,
-                cumRuns: cumRuns,
-                wickets: 0,
-                wicketBalls: [],
-                cumWickets: 0,
-                ballsInOver: ballsInThisOv
-            });
-        }
-
-        let remainingWickets = Math.max(0, Number(totalWickets || 0));
-        if (remainingWickets > 0 && bowlStats && typeof bowlStats === 'object') {
-            Object.values(bowlStats).forEach(bSt => {
-                if (!bSt || typeof bSt !== 'object') return;
-                const w = getStatNumber(bSt, ['Wickets', 'wickets'], 0);
-                const b = getStatNumber(bSt, ['Balls', 'balls'], 0);
-                if (w > 0 && b > 0) {
-                    const ovIdx = Math.min(pts.length - 1, Math.max(0, Math.ceil(b / 6) - 1));
-                    const assignW = Math.min(remainingWickets, w);
-                    pts[ovIdx].wickets += assignW;
-                    remainingWickets -= assignW;
+        const mapCandidates = [
+            obj.oversMap,
+            obj.OversMap,
+            obj.OverStats,
+            obj.overStats,
+            obj.OversHistory,
+            obj.oversHistory,
+            obj.OverRuns,
+            obj.overRuns
+        ];
+        for (const cand of mapCandidates) {
+            if (cand && typeof cand === 'object') {
+                const parsed = parseOversMapToPoints(cand);
+                if (parsed.length > 0) {
+                    return { series: parsed, isMap: true };
                 }
-            });
+            }
         }
-
-        if (remainingWickets > 0 && pts.length > 0) {
-            pts[pts.length - 1].wickets += remainingWickets;
-        }
-
-        let accW = 0;
-        pts.forEach(p => {
-            accW += p.wickets;
-            p.cumWickets = accW;
-        });
-
-        return pts;
+        return null;
     }
 
     function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag, excludeTeamName) {
@@ -1310,12 +1278,7 @@
             batTeam = fallbackTeam;
         }
 
-        const rawSeries = (innNode && innNode.summary && Array.isArray(innNode.summary.overGraphSeries))
-            ? innNode.summary.overGraphSeries
-            : ((innNode && innNode.oversMap) ? parseOversMapToPoints(innNode.oversMap)
-                : ((sourceData && sourceData.summary && Array.isArray(sourceData.summary.overGraphSeries) && innNum === 1)
-                    ? sourceData.summary.overGraphSeries
-                    : ((sourceData && sourceData.oversMap && innNum === 1) ? parseOversMapToPoints(sourceData.oversMap) : null)));
+        const savedFound = findSavedOverSeries(innNode) || (innNum === 1 ? findSavedOverSeries(sourceData) : null);
 
         const totalRuns = (innNode && innNode.Runs !== undefined)
             ? Number(innNode.Runs)
@@ -1349,15 +1312,11 @@
                     ? 0
                     : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackBalls || 0))));
 
-        const bowlStats = (innNode && innNode.BowlerStats)
-            || (innNum === 1 && sourceData && sourceData.I1_BowlerStats)
-            || ((innNum === 1 && hasInn2StartedFlag && !sourceData.I1_BowlerStats) ? {} : ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBowlStats || {})));
-
-        const hasRealSeries = Array.isArray(rawSeries) && rawSeries.length > 0;
+        const hasRealSeries = Boolean(savedFound && Array.isArray(savedFound.series) && savedFound.series.length > 0);
         let points = [];
         if (hasRealSeries) {
             let accRuns = 0;
-            points = rawSeries.map((pt, idx) => {
+            points = savedFound.series.map((pt, idx) => {
                 const rVal = Number(pt.runs || 0);
                 accRuns = pt.cumRuns !== undefined ? Number(pt.cumRuns) : (accRuns + rVal);
                 return {
@@ -1371,8 +1330,6 @@
                 };
             });
             points = normalizeSeriesWickets(points, totalWickets, totalRuns);
-        } else {
-            points = buildPointsFromActualScore(totalRuns, totalWickets, oversVal, ballsVal, bowlStats);
         }
 
         const batStats = (innNode && innNode.BatsmanStats)
@@ -1393,7 +1350,7 @@
         const totalOversDecimal = oversVal + (ballsVal / 6.0);
         const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
 
-        const hasActivity = hasRealSeries || points.length > 0 || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
+        const hasActivity = hasRealSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
         const oversDisplayStr = ballsVal > 0 ? `${oversVal}.${ballsVal}` : `${oversVal}`;
 
         return {
@@ -1516,10 +1473,10 @@
 
         if (pts.length === 0) {
             ctx.fillStyle = '#fde047';
-            ctx.font = 'bold 18px Arial';
+            ctx.font = 'bold 17px Arial';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('No balls bowled yet in 1st Innings', padLeft + plotW / 2, padTop + plotH / 2);
+            ctx.fillText('Over-by-over saved data not found in Firebase yet', padLeft + plotW / 2, padTop + plotH / 2);
             return;
         }
 

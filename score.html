@@ -630,7 +630,7 @@
     let lastStoredBowler = "";
     let previousOverBalls = "";
 
-    // স্থির ২টি ব্যাটার স্লট (আউট হলে স্লট খালি হবে; নতুন নাম এলে সেই খালি স্লটে বসবে)
+    // স্থির ২টি ব্যাটার স্লট (Rename হলে স্লটের জায়গা ও রান-বল ঠিক রেখে শুধু নাম আপডেট হবে)
     const fixedCreaseState = {
         contextKey: "",
         slot1: "",
@@ -884,6 +884,13 @@
             }
         }
 
+        const isNameStillInCrease = (name) => {
+            if (!name) return false;
+            const l = name.toLowerCase();
+            if (outLower.has(l) || isPlaceholderBatterName(name)) return false;
+            return currentCreasePool.some(x => x.toLowerCase() === l);
+        };
+
         if (contextKey) {
             if (fixedCreaseState.contextKey !== contextKey) {
                 fixedCreaseState.contextKey = contextKey;
@@ -891,13 +898,36 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            if (fixedCreaseState.slot1 && (outLower.has(fixedCreaseState.slot1.toLowerCase()) || isPlaceholderBatterName(fixedCreaseState.slot1))) {
+            // স্লটে থাকা ব্যাটার আউট হয়ে গেলে বা ক্রিজে না থাকলে স্লট ফাঁকা হবে
+            if (fixedCreaseState.slot1 && !isNameStillInCrease(fixedCreaseState.slot1)) {
                 fixedCreaseState.slot1 = "";
             }
-            if (fixedCreaseState.slot2 && (outLower.has(fixedCreaseState.slot2.toLowerCase()) || isPlaceholderBatterName(fixedCreaseState.slot2))) {
+            if (fixedCreaseState.slot2 && !isNameStillInCrease(fixedCreaseState.slot2)) {
                 fixedCreaseState.slot2 = "";
             }
 
+            // দুই স্লটেই ব্যাটার থাকলে এবং ঠিক ২ জন ক্রিজে থাকলে (যেমন Rename করা হলে), পুরনো নামকে নতুন নামে আপডেট করা
+            if (fixedCreaseState.slot1 && fixedCreaseState.slot2 && currentCreasePool.length === 2) {
+                const s1Lower = fixedCreaseState.slot1.toLowerCase();
+                const s2Lower = fixedCreaseState.slot2.toLowerCase();
+                const poolLowers = currentCreasePool.map(x => x.toLowerCase());
+
+                const s1StillPresent = poolLowers.includes(s1Lower);
+                const s2StillPresent = poolLowers.includes(s2Lower);
+
+                if (s1StillPresent && !s2StillPresent) {
+                    const replacement = currentCreasePool.find(x => x.toLowerCase() !== s1Lower);
+                    if (replacement) fixedCreaseState.slot2 = replacement;
+                } else if (!s1StillPresent && s2StillPresent) {
+                    const replacement = currentCreasePool.find(x => x.toLowerCase() !== s2Lower);
+                    if (replacement) fixedCreaseState.slot1 = replacement;
+                } else if (!s1StillPresent && !s2StillPresent) {
+                    fixedCreaseState.slot1 = currentCreasePool[0] || "";
+                    fixedCreaseState.slot2 = currentCreasePool[1] || "";
+                }
+            }
+
+            // ফাঁকা স্লটে নতুন ব্যাটার বসানো
             for (const cand of currentCreasePool) {
                 const candLower = cand.toLowerCase();
                 const inSlot1 = fixedCreaseState.slot1 && fixedCreaseState.slot1.toLowerCase() === candLower;

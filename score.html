@@ -412,10 +412,7 @@
         <div class="divider"></div>
 
         <div class="info-layout">
-            <div id="battersInfo">
-                <div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>Batter 1* - 0(0)</span></div><br>
-                <div class="batter-line"><span>Batter 2 - 0(0)</span></div>
-            </div>
+            <div id="battersInfo"></div>
             <div class="bowler-info" id="bowlerInfo">Bowler:<br>Bowler Name (0.0-0)</div>
         </div>
 
@@ -633,7 +630,7 @@
     let lastStoredBowler = "";
     let previousOverBalls = "";
 
-    // স্থির ২টি ব্যাটার স্লট (striker বদলালে নাম নড়বে না, শুধু হাইলাইট ও * যাবে)
+    // স্থির ২টি ব্যাটার স্লট (আউট হলে স্লট খালি হবে; নতুন নাম এলে সেই খালি স্লটে বসবে)
     const fixedCreaseState = {
         contextKey: "",
         slot1: "",
@@ -642,6 +639,11 @@
 
     function cleanName(val) {
         return (val && typeof val === 'string') ? val.trim() : "";
+    }
+
+    function isPlaceholderBatterName(name) {
+        const lower = cleanName(name).toLowerCase();
+        return !lower || lower === "batter 1" || lower === "batter 2" || lower === "batsman 1" || lower === "batsman 2";
     }
 
     function getInningsNode(data, innNum) {
@@ -850,7 +852,7 @@
         const currentCreasePool = [];
         const addPoolName = (name) => {
             const t = cleanName(name);
-            if (!t) return;
+            if (!t || isPlaceholderBatterName(t)) return;
             if (outLower.has(t.toLowerCase())) return;
             if (!currentCreasePool.some(x => x.toLowerCase() === t.toLowerCase())) {
                 currentCreasePool.push(t);
@@ -875,7 +877,7 @@
             for (const [k, v] of sortedEntries) {
                 if (currentCreasePool.length >= 2) break;
                 const t = cleanName((v && v.name) || k);
-                if (!t || outLower.has(t.toLowerCase())) continue;
+                if (!t || isPlaceholderBatterName(t) || outLower.has(t.toLowerCase())) continue;
                 if (v && typeof v === 'object' && (v.ActiveBatting === true || v.isOnCrease === true || (!isInningsFinished && hasPlayerParticipated(v)))) {
                     addPoolName(t);
                 }
@@ -889,10 +891,10 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            if (fixedCreaseState.slot1 && outLower.has(fixedCreaseState.slot1.toLowerCase())) {
+            if (fixedCreaseState.slot1 && (outLower.has(fixedCreaseState.slot1.toLowerCase()) || isPlaceholderBatterName(fixedCreaseState.slot1))) {
                 fixedCreaseState.slot1 = "";
             }
-            if (fixedCreaseState.slot2 && outLower.has(fixedCreaseState.slot2.toLowerCase())) {
+            if (fixedCreaseState.slot2 && (outLower.has(fixedCreaseState.slot2.toLowerCase()) || isPlaceholderBatterName(fixedCreaseState.slot2))) {
                 fixedCreaseState.slot2 = "";
             }
 
@@ -919,15 +921,21 @@
             p1 = p2;
             p2 = "";
         }
-        if (!p1) p1 = "Batter 1";
-        if (!p2 && p1.toLowerCase() !== "batter 2") p2 = "Batter 2";
 
         let strikerName = "";
-        if (explicitStr && !outLower.has(explicitStr.toLowerCase())) {
+        const validExplicit = explicitStr && !isPlaceholderBatterName(explicitStr) && !outLower.has(explicitStr.toLowerCase());
+        const validRawS1 = rawS1 && !isPlaceholderBatterName(rawS1) && !outLower.has(rawS1.toLowerCase());
+        const validRawS2 = rawS2 && !isPlaceholderBatterName(rawS2) && !outLower.has(rawS2.toLowerCase());
+
+        if (validExplicit) {
             strikerName = explicitStr;
-        } else if (isS1Flag && rawS1 && !outLower.has(rawS1.toLowerCase())) {
+        } else if (isS1Flag && validRawS1) {
             strikerName = rawS1;
-        } else if (!isS1Flag && rawS2 && !outLower.has(rawS2.toLowerCase())) {
+        } else if (!isS1Flag && validRawS2) {
+            strikerName = rawS2;
+        } else if (validRawS1 && (!p1 || p1.toLowerCase() === rawS1.toLowerCase() || (p2 && p2.toLowerCase() === rawS1.toLowerCase()))) {
+            strikerName = rawS1;
+        } else if (validRawS2 && (!p1 || p1.toLowerCase() === rawS2.toLowerCase() || (p2 && p2.toLowerCase() === rawS2.toLowerCase()))) {
             strikerName = rawS2;
         } else if (p1 && !outLower.has(p1.toLowerCase())) {
             strikerName = p1;
@@ -946,7 +954,8 @@
                 starSet.add(strikerName.toLowerCase());
             }
         } else if (isAllOut) {
-            const solo = cleanName(explicitNotOutName) || (strikerName && !outLower.has(strikerName.toLowerCase()) ? strikerName : p1);
+            const solo = (explicitNotOutName && !isPlaceholderBatterName(explicitNotOutName) ? explicitNotOutName : "")
+                || (strikerName && !outLower.has(strikerName.toLowerCase()) ? strikerName : p1);
             if (solo) {
                 markedSet.add(solo.toLowerCase());
                 starSet.add(solo.toLowerCase());
@@ -1471,29 +1480,36 @@
         const p2Runs = getStatNumber(p2St, ['Runs', 'runs'], 0);
         const p2Balls = getStatNumber(p2St, ['Balls', 'balls'], 0);
 
-        const p1IsStriker = crease.starSet.has(crease.p1.toLowerCase());
+        const p1IsStriker = crease.p1 && crease.starSet.has(crease.p1.toLowerCase());
         const p2IsStriker = crease.p2 && crease.p2.toLowerCase() !== crease.p1.toLowerCase() && crease.starSet.has(crease.p2.toLowerCase());
 
         if (isAllOut && isInningsFinishedNow) {
-            const soloName = explicitNotOutName || crease.strikerName || crease.p1;
-            const soloSt = findBatStatObj(soloName);
-            const soloRuns = getStatNumber(soloSt, ['Runs', 'runs'], 0);
-            const soloBalls = getStatNumber(soloSt, ['Balls', 'balls'], 0);
-            document.getElementById('battersInfo').innerHTML =
-                `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${soloName}* - ${soloRuns}(${soloBalls})</span></div>`;
+            const soloName = (explicitNotOutName && !isPlaceholderBatterName(explicitNotOutName) ? explicitNotOutName : "")
+                || crease.strikerName || crease.p1;
+            if (soloName) {
+                const soloSt = findBatStatObj(soloName);
+                const soloRuns = getStatNumber(soloSt, ['Runs', 'runs'], 0);
+                const soloBalls = getStatNumber(soloSt, ['Balls', 'balls'], 0);
+                document.getElementById('battersInfo').innerHTML =
+                    `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${soloName}* - ${soloRuns}(${soloBalls})</span></div>`;
+            } else {
+                document.getElementById('battersInfo').innerHTML = '';
+            }
         } else {
-            const p1Star = p1IsStriker ? '*' : '';
-            const p2Star = p2IsStriker ? '*' : '';
-            const p1Dot = p1IsStriker ? '<span class="striker-dot"></span>' : '';
-            const p2Dot = p2IsStriker ? '<span class="striker-dot"></span>' : '';
-            const p1Class = p1IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
-            const p2Class = p2IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
-
-            const p1Line = `<div class="${p1Class}">${p1Dot}<span>${crease.p1}${p1Star} - ${p1Runs}(${p1Balls})</span></div>`;
-            const p2Line = crease.p2
-                ? `<div class="${p2Class}">${p2Dot}<span>${crease.p2}${p2Star} - ${p2Runs}(${p2Balls})</span></div>`
-                : '';
-            document.getElementById('battersInfo').innerHTML = p2Line ? `${p1Line}<br>${p2Line}` : p1Line;
+            const lines = [];
+            if (crease.p1) {
+                const p1Star = p1IsStriker ? '*' : '';
+                const p1Dot = p1IsStriker ? '<span class="striker-dot"></span>' : '';
+                const p1Class = p1IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
+                lines.push(`<div class="${p1Class}">${p1Dot}<span>${crease.p1}${p1Star} - ${p1Runs}(${p1Balls})</span></div>`);
+            }
+            if (crease.p2 && crease.p2.toLowerCase() !== (crease.p1 || "").toLowerCase()) {
+                const p2Star = p2IsStriker ? '*' : '';
+                const p2Dot = p2IsStriker ? '<span class="striker-dot"></span>' : '';
+                const p2Class = p2IsStriker ? 'batter-line batter-striker-active' : 'batter-line';
+                lines.push(`<div class="${p2Class}">${p2Dot}<span>${crease.p2}${p2Star} - ${p2Runs}(${p2Balls})</span></div>`);
+            }
+            document.getElementById('battersInfo').innerHTML = lines.join('<br>');
         }
 
         let bowlStats = (currentInnNode && currentInnNode.BowlerStats) || activeData.BowlerStats || {};
@@ -1743,7 +1759,7 @@
             });
             for (let [rawKey, st] of batEntries) {
                 const pName = cleanName((st && st.name) || rawKey);
-                if (!pName || !st || typeof st !== 'object') continue;
+                if (!pName || isPlaceholderBatterName(pName) || !st || typeof st !== 'object') continue;
                 const nameLower = pName.toLowerCase();
 
                 const isOut = crease.outLower.has(nameLower) || isPlayerOut(st);

@@ -334,8 +334,6 @@
         .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.92); overflow-y: auto; overscroll-behavior: contain; padding: 10px; box-sizing: border-box; }
         .modal-content { background: #050811; border: 1.5px solid #64748b; color: white; border-radius: 16px; width: 98%; max-width: 1100px; margin: 14px auto; padding: 20px; position: relative; box-sizing: border-box; }
         .modal-header-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-        .graph-toggle-btn { background: #0e7490; color: white; border: 1px solid #67e8f9; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; line-height: 1.2; }
-        .graph-toggle-btn.active { background: #c026d3; border-color: #f5d0fe; color: #fef08a; }
         .close-modal-btn { background: #b91c1c; color: white; border: 1px solid #fca5a5; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; line-height: 1.2; }
 
         .sc-top-card { background: linear-gradient(180deg, #064e3b, #065f46); border: 1.5px solid #34d399; border-radius: 12px; padding: 12px; text-align: center; color: #FFFFFF; margin-bottom: 10px; clear: both; }
@@ -368,179 +366,6 @@
             font-weight: bold;
         }
         .sc-table-header { font-weight: bold; color: #fde047; border-bottom: 2px solid #64748b; font-size: 24px !important; }
-
-        .graph-section { display: none; margin-bottom: 14px; }
-        .graph-card {
-            background: linear-gradient(145deg, #03060f 0%, #091326 55%, #0e2040 100%);
-            border: 2px solid #7dd3fc;
-            border-radius: 14px;
-            padding: 16px;
-            box-shadow: 0 12px 28px rgba(0,0,0,0.9);
-        }
-        .graph-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .graph-title {
-            font-size: 26px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            color: #ffffff;
-            text-transform: uppercase;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.85);
-        }
-        .graph-subtitle {
-            font-size: 14px;
-            font-weight: bold;
-            color: #fde047;
-            margin-top: 2px;
-        }
-        .graph-legend {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            font-size: 14px;
-            font-weight: 900;
-            color: #ffffff;
-            background: rgba(2, 3, 6, 0.75);
-            padding: 6px 12px;
-            border-radius: 8px;
-            border: 1px solid #475569;
-        }
-        .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-        .legend-swatch-bar { width: 15px; height: 15px; border-radius: 3px; background: #38bdf8; border: 1px solid #ffffff; display: inline-block; }
-        .legend-swatch-wkt {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ffffff;
-            border: 2.5px solid #fb923c;
-            box-shadow: 0 0 0 1px #dc2626 inset;
-            display: inline-block;
-        }
-        .legend-swatch-inn1 { width: 18px; height: 5px; border-radius: 2px; background: #fde047; display: inline-block; }
-        .legend-swatch-inn2 { width: 18px; height: 5px; border-radius: 2px; background: #ff4d4d; display: inline-block; }
-        .graph-canvas-wrap {
-            width: 100%;
-            background: linear-gradient(180deg, rgba(3, 6, 15, 0.96), rgba(5, 14, 32, 0.98));
-            border: 1.5px solid #475569;
-            border-radius: 10px;
-            padding: 8px;
-            box-sizing: border-box;
-            overflow-x: auto;
-        }
-        #matchGraphCanvas {
-            width: 100%;
-            min-width: 620px;
-            height: 350px;
-            display: block;
-        }
-        .stats-metrics-strip {
-            margin-top: 12px;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-        }
-        .metric-box {
-            background: #020306;
-            border: 1.5px solid #60a5fa;
-            border-radius: 10px;
-            padding: 10px 8px;
-            text-align: center;
-        }
-        .metric-box-label {
-            color: #fde047;
-            font-size: 12px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .metric-box-val {
-            color: #ffffff;
-            font-size: 22px;
-            font-weight: 900;
-            margin-top: 3px;
-        }
-        .comp-summary-table {
-            margin-top: 12px;
-            background: #020306;
-            border: 1.5px solid #94a3b8;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-        .comp-team-row {
-            display: grid;
-            grid-template-columns: 118px 1.45fr 1fr 1fr 1.25fr;
-            align-items: center;
-            gap: 8px;
-            font-weight: 900;
-        }
-        .comp-team-row.team-a-row {
-            background: linear-gradient(90deg, #facc15 0%, #eab308 118px, #111827 118px, #1e293b 100%);
-            color: #ffffff;
-            border-bottom: 2px solid #020306;
-        }
-        .comp-team-row.team-b-row {
-            background: linear-gradient(90deg, #dc2626 0%, #b91c1c 118px, #090d16 118px, #111827 100%);
-            color: #ffffff;
-        }
-        .comp-badge-cell {
-            padding: 10px 10px;
-            font-size: 18px;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-align: center;
-            color: #020306;
-            text-transform: uppercase;
-        }
-        .comp-team-row.team-b-row .comp-badge-cell {
-            color: #ffffff;
-        }
-        .comp-stat-cell {
-            padding: 10px 8px;
-            font-size: 16px;
-            font-weight: 900;
-            text-align: center;
-            white-space: nowrap;
-        }
-        .comp-stat-label {
-            color: #fde047;
-            font-size: 13px;
-            font-weight: 900;
-            margin-right: 4px;
-            text-transform: uppercase;
-        }
-        .comp-stat-val {
-            color: #ffffff;
-            font-size: 19px;
-            font-weight: 900;
-        }
-        .graph-status-note {
-            margin-top: 10px;
-            font-size: 17px;
-            font-weight: 900;
-            letter-spacing: 0.6px;
-            color: #fde047;
-            background: #020306;
-            border: 2px solid #facc15;
-            border-radius: 8px;
-            padding: 11px 14px;
-            text-align: center;
-            text-transform: uppercase;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.8);
-        }
-        @media (max-width: 640px) {
-            .stats-metrics-strip {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .comp-team-row {
-                grid-template-columns: 92px 1.25fr 1fr 1fr 1.1fr;
-            }
-        }
     </style>
 </head>
 <body>
@@ -612,7 +437,6 @@
 <div id="scorecardModal" class="modal">
     <div class="modal-content">
         <div class="modal-header-actions">
-            <button class="graph-toggle-btn" id="toggleGraphBtn" onclick="toggleModalGraph()">Graph</button>
             <button class="close-modal-btn" id="closeModalBtn">Close Scorecard</button>
         </div>
 
@@ -643,58 +467,6 @@
             </div>
             <div id="scSummaryScore" style="font-size: 36px; font-weight: bold; margin-bottom: 6px;">0/0 (0.0 Ov)</div>
             <div id="scSummaryMessage" style="color: #fde047; font-size: 22px; font-weight: bold;"></div>
-        </div>
-
-        <div class="graph-section" id="modalGraphSection">
-            <div class="graph-card">
-                <div class="graph-header-row">
-                    <div>
-                        <div class="graph-title" id="graphTitle">OVER ANALYSIS</div>
-                        <div class="graph-subtitle" id="graphSubtitle"></div>
-                    </div>
-                    <div class="graph-legend" id="graphLegend"></div>
-                </div>
-                <div class="graph-canvas-wrap">
-                    <canvas id="matchGraphCanvas" width="980" height="350"></canvas>
-                </div>
-
-                <div class="stats-metrics-strip" id="inn1MetricsStrip">
-                    <div class="metric-box">
-                        <div class="metric-box-label">RUN RATE</div>
-                        <div class="metric-box-val" id="inn1MetricRR">0.00</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-box-label">FOURS (4s)</div>
-                        <div class="metric-box-val" id="inn1Metric4s">0</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-box-label">SIXES (6s)</div>
-                        <div class="metric-box-val" id="inn1Metric6s">0</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-box-label">PROJECTED</div>
-                        <div class="metric-box-val" id="inn1MetricProj">0</div>
-                    </div>
-                </div>
-
-                <div class="comp-summary-table" id="compSummaryTable" style="display: none;">
-                    <div class="comp-team-row team-a-row" id="compRowInn1">
-                        <div class="comp-badge-cell" id="compTeam1Name">INN 1</div>
-                        <div class="comp-stat-cell" id="compTeam1Score">0/0 (0.0)</div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">FOURS</span> <span class="comp-stat-val" id="compTeam1Fours">0</span></div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">SIXES</span> <span class="comp-stat-val" id="compTeam1Sixes">0</span></div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">RUN RATE</span> <span class="comp-stat-val" id="compTeam1RR">0.00</span></div>
-                    </div>
-                    <div class="comp-team-row team-b-row" id="compRowInn2">
-                        <div class="comp-badge-cell" id="compTeam2Name">INN 2</div>
-                        <div class="comp-stat-cell" id="compTeam2Score">0/0 (0.0)</div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">FOURS</span> <span class="comp-stat-val" id="compTeam2Fours">0</span></div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">SIXES</span> <span class="comp-stat-val" id="compTeam2Sixes">0</span></div>
-                        <div class="comp-stat-cell"><span class="comp-stat-label">RUN RATE</span> <span class="comp-stat-val" id="compTeam2RR">0.00</span></div>
-                    </div>
-                </div>
-                <div class="graph-status-note" id="graphStatusNote"></div>
-            </div>
         </div>
 
         <div id="scTablesContainer">
@@ -849,12 +621,10 @@
 
     let globalMatchData = null;
     let globalTourData = null;
-    let globalStructuredTourData = null;
     let selectedModalInnings = 1;
     let selectedModalMode = 'main';
     let userSwitchedModalMode = false;
     let userSwitchedModalInnings = false;
-    let isGraphViewOpen = false;
 
     let isSuperOverTabSelected = false;
     let userManuallySwitchedLiveTab = false;
@@ -867,102 +637,19 @@
         return (val && typeof val === 'string') ? val.trim() : "";
     }
 
-    function resolveStageTagFromContext(mIdx, sName) {
-        const sLower = (sName || '').toLowerCase();
-        if (sLower.includes('quarter')) return 'QF';
-        if (sLower.includes('semi')) return 'SF';
-        if (sLower.includes('final')) return 'F';
-        const idxNum = parseInt(mIdx, 10) || 0;
-        if (idxNum >= 300) return 'F';
-        if (idxNum >= 200) return 'SF';
-        if (idxNum >= 100) return 'QF';
-        return 'R16';
-    }
-
-    function getStructuredMatchNode() {
-        if (!globalStructuredTourData || !globalStructuredTourData.matches || matchIndex === null) return null;
-        const mObj = globalStructuredTourData.matches;
-        const tag = resolveStageTagFromContext(matchIndex, stageName);
-        const candidates = [
-            `Match_${tag}_${matchIndex}`,
-            `Match_R16_${matchIndex}`,
-            `Match_QF_${matchIndex}`,
-            `Match_SF_${matchIndex}`,
-            `Match_F_${matchIndex}`,
-            `Match_${matchIndex}`
-        ];
-        for (const key of candidates) {
-            if (mObj[key] && typeof mObj[key] === 'object') {
-                return mObj[key];
-            }
-        }
-        return null;
-    }
-
-    function getStructuredInningsNode(innNum) {
-        const structMatch = getStructuredMatchNode();
-        if (structMatch && structMatch.innings && typeof structMatch.innings === 'object') {
-            const node = structMatch.innings[innNum] || structMatch.innings[String(innNum)];
-            if (node && typeof node === 'object') return node;
-        }
-        return null;
-    }
-
     function getInningsNode(data, innNum) {
         if (!data || typeof data !== 'object') return null;
-
-        if (data === globalMatchData) {
-            const sNode = getStructuredInningsNode(innNum);
-            if (sNode && typeof sNode === 'object') {
-                return sNode;
-            }
-        }
-
         if (data.innings && typeof data.innings === 'object') {
             const subNode = data.innings[innNum] || data.innings[String(innNum)];
             if (subNode && typeof subNode === 'object') {
                 return subNode;
             }
         }
-
         const directNode = data[`Innings_${innNum}`];
         if (directNode && typeof directNode === 'object') {
             return directNode;
         }
         return null;
-    }
-
-    function parseOversTextParts(oversText) {
-        if (oversText === undefined || oversText === null) return null;
-        const str = String(oversText).trim();
-        if (!str) return null;
-        const parts = str.split('.');
-        const ov = parseInt(parts[0], 10);
-        const bl = parts.length > 1 ? parseInt(parts[1], 10) : 0;
-        if (Number.isNaN(ov)) return null;
-        return { overs: Math.max(0, ov), balls: Number.isNaN(bl) ? 0 : Math.max(0, bl) };
-    }
-
-    function getNodeOversAndBalls(node, fallbackOvers = 0, fallbackBalls = 0) {
-        if (node && typeof node === 'object') {
-            if (node.Overs !== undefined || node.Balls !== undefined) {
-                return {
-                    overs: Number(node.Overs !== undefined ? node.Overs : fallbackOvers),
-                    balls: Number(node.Balls !== undefined ? node.Balls : fallbackBalls)
-                };
-            }
-            const parsedTop = parseOversTextParts(node.oversText);
-            if (parsedTop) return parsedTop;
-            if (node.summary && typeof node.summary === 'object') {
-                if (node.summary.legalBalls !== undefined) {
-                    const lb = Number(node.summary.legalBalls || 0);
-                    return { overs: Math.floor(lb / 6), balls: lb % 6 };
-                }
-                const parsedSum = parseOversTextParts(node.summary.oversText);
-                if (parsedSum) return parsedSum;
-            }
-        }
-        return { overs: Number(fallbackOvers || 0), balls: Number(fallbackBalls || 0) };
     }
 
     function hasSecondInningsStarted(data, isSuperOver) {
@@ -973,14 +660,9 @@
         const inn2Node = getInningsNode(data, 2);
         if (inn >= 2 || inn2Node) {
             const targetObj = inn2Node || data;
-            const hasI2BatStats = (targetObj.BatsmanStats && typeof targetObj.BatsmanStats === 'object' && Object.keys(targetObj.BatsmanStats).length > 0)
-                || (targetObj.batting && typeof targetObj.batting === 'object' && Object.keys(targetObj.batting).length > 0);
-            const hasI2BowlStats = (targetObj.BowlerStats && typeof targetObj.BowlerStats === 'object' && Object.keys(targetObj.BowlerStats).length > 0)
-                || (targetObj.bowling && typeof targetObj.bowling === 'object' && Object.keys(targetObj.bowling).length > 0);
-            const ob = getNodeOversAndBalls(targetObj, 0, 0);
-            const tRuns = Number(targetObj.Runs !== undefined ? targetObj.Runs : (targetObj.totalRuns || 0));
-            const tWkts = Number(targetObj.Wickets !== undefined ? targetObj.Wickets : (targetObj.wickets || 0));
-            const hasI2Activity = tRuns > 0 || tWkts > 0 || ob.overs > 0 || ob.balls > 0 || Boolean(targetObj.OverBalls) || hasI2BatStats || hasI2BowlStats || inn >= 2;
+            const hasI2BatStats = targetObj.BatsmanStats && typeof targetObj.BatsmanStats === 'object' && Object.keys(targetObj.BatsmanStats).length > 0;
+            const hasI2BowlStats = targetObj.BowlerStats && typeof targetObj.BowlerStats === 'object' && Object.keys(targetObj.BowlerStats).length > 0;
+            const hasI2Activity = Number(targetObj.Runs || 0) > 0 || Number(targetObj.Wickets || 0) > 0 || Number(targetObj.Overs || 0) > 0 || Number(targetObj.Balls || 0) > 0 || Boolean(targetObj.OverBalls) || hasI2BatStats || hasI2BowlStats || inn >= 2;
             return hasI2Activity;
         }
         return false;
@@ -1019,14 +701,11 @@
         const inn1Node = getInningsNode(matchData, 1);
         const inn2Started = hasSecondInningsStarted(matchData, false);
 
-        const i1Team = cleanName(inn1Node && (inn1Node.BatTeam || (inn1Node.summary && inn1Node.summary.battingTeam))) || cleanName(matchData.I1_BatTeam) || (!inn2Started ? cleanName(matchData.BatTeam) : "") || t1;
-        const i1Runs = (inn1Node && (inn1Node.Runs !== undefined || inn1Node.totalRuns !== undefined))
-            ? Number(inn1Node.Runs !== undefined ? inn1Node.Runs : inn1Node.totalRuns)
-            : (matchData.I1_Runs !== undefined ? Number(matchData.I1_Runs) : (!inn2Started ? Number(matchData.Runs || 0) : 0));
-        const i1Wickets = (inn1Node && (inn1Node.Wickets !== undefined || inn1Node.wickets !== undefined))
-            ? Number(inn1Node.Wickets !== undefined ? inn1Node.Wickets : inn1Node.wickets)
-            : (matchData.I1_Wickets !== undefined ? Number(matchData.I1_Wickets) : (!inn2Started ? Number(matchData.Wickets || 0) : 0));
-        const i1Ob = getNodeOversAndBalls(inn1Node, matchData.I1_Overs !== undefined ? matchData.I1_Overs : (!inn2Started ? (matchData.Overs || 0) : 0), matchData.I1_Balls !== undefined ? matchData.I1_Balls : (!inn2Started ? (matchData.Balls || 0) : 0));
+        const i1Team = cleanName(inn1Node && inn1Node.BatTeam) || cleanName(matchData.I1_BatTeam) || (!inn2Started ? cleanName(matchData.BatTeam) : "") || t1;
+        const i1Runs = (inn1Node && inn1Node.Runs !== undefined) ? Number(inn1Node.Runs) : (matchData.I1_Runs !== undefined ? Number(matchData.I1_Runs) : (!inn2Started ? Number(matchData.Runs || 0) : 0));
+        const i1Wickets = (inn1Node && inn1Node.Wickets !== undefined) ? Number(inn1Node.Wickets) : (matchData.I1_Wickets !== undefined ? Number(matchData.I1_Wickets) : (!inn2Started ? Number(matchData.Wickets || 0) : 0));
+        const i1Overs = (inn1Node && inn1Node.Overs !== undefined) ? Number(inn1Node.Overs) : (matchData.I1_Overs !== undefined ? Number(matchData.I1_Overs) : (!inn2Started ? Number(matchData.Overs || 0) : 0));
+        const i1Balls = (inn1Node && inn1Node.Balls !== undefined) ? Number(inn1Node.Balls) : (matchData.I1_Balls !== undefined ? Number(matchData.I1_Balls) : (!inn2Started ? Number(matchData.Balls || 0) : 0));
 
         const i2Team = cleanName(matchData.BatTeam) || (i1Team.toLowerCase() === t1.toLowerCase() ? t2 : t1);
         const i2Runs = inn2Started ? Number(matchData.Runs || 0) : 0;
@@ -1034,7 +713,7 @@
         const i2Overs = inn2Started ? Number(matchData.Overs || 0) : 0;
         const i2Balls = inn2Started ? Number(matchData.Balls || 0) : 0;
 
-        return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Ob.overs}.${i1Ob.balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
+        return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Overs}.${i1Balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
     }
 
     function getVerifiedResultMessage(data, isOverNow, isSoMode) {
@@ -1243,831 +922,6 @@
         };
     }
 
-    function extractWicketBallsFromMarkers(markers) {
-        if (!Array.isArray(markers)) return [];
-        const balls = [];
-        markers.forEach(mk => {
-            if (typeof mk !== 'string') return;
-            const m = mk.match(/\((\d+)\.(\d+)/);
-            if (m) {
-                const b = parseInt(m[2], 10);
-                if (!Number.isNaN(b) && b >= 1 && b <= 6) {
-                    balls.push(b);
-                }
-            }
-        });
-        return balls;
-    }
-
-    function parseOversMapToPoints(oversMap) {
-        if (!oversMap) return [];
-        const entries = [];
-
-        if (Array.isArray(oversMap)) {
-            oversMap.forEach((val, idx) => {
-                if (val === undefined || val === null) return;
-                if (typeof val === 'object') {
-                    entries.push({ ovNum: Number(val.overNumber || val.over || val.Over || (idx + 1)), val });
-                } else if (typeof val === 'number' || typeof val === 'string') {
-                    const numVal = Number(val);
-                    if (!Number.isNaN(numVal)) {
-                        entries.push({ ovNum: idx + 1, val: { over: idx + 1, runs: numVal } });
-                    }
-                }
-            });
-        } else if (typeof oversMap === 'object') {
-            Object.entries(oversMap).forEach(([k, val]) => {
-                if (val === undefined || val === null) return;
-                const match = String(k).match(/(\d+)/);
-                const keyOv = match ? parseInt(match[1], 10) : 0;
-                if (typeof val === 'object') {
-                    const ovNum = Number(val.overNumber || val.over || val.Over || keyOv || 0);
-                    if (ovNum > 0) {
-                        entries.push({ ovNum, val });
-                    }
-                } else if ((typeof val === 'number' || typeof val === 'string') && keyOv > 0) {
-                    const numVal = Number(val);
-                    if (!Number.isNaN(numVal)) {
-                        entries.push({ ovNum: keyOv, val: { over: keyOv, runs: numVal } });
-                    }
-                }
-            });
-        }
-
-        entries.sort((a, b) => a.ovNum - b.ovNum);
-
-        let accRuns = 0;
-        let accWkts = 0;
-        return entries.map(({ ovNum, val }) => {
-            const rVal = Math.max(0, Number(
-                val.runsInOver !== undefined ? val.runsInOver :
-                (val.runs !== undefined ? val.runs : (val.Runs !== undefined ? val.Runs : 0))
-            ));
-            const wVal = Math.max(0, Number(
-                val.wicketsInOver !== undefined ? val.wicketsInOver :
-                (val.wickets !== undefined ? val.wickets : (val.Wickets !== undefined ? val.Wickets : (val.wkts || 0)))
-            ));
-            const ballsCount = Math.max(0, Math.min(6, Number(
-                val.ballsCountedInOver !== undefined ? val.ballsCountedInOver :
-                (val.balls !== undefined ? val.balls : (val.Balls || 6))
-            )));
-
-            accRuns = val.cumulativeRuns !== undefined ? Math.max(0, Number(val.cumulativeRuns)) : (accRuns + rVal);
-            accWkts = val.cumulativeWickets !== undefined ? Math.max(0, Number(val.cumulativeWickets)) : (accWkts + wVal);
-
-            let wBalls = [];
-            if (Array.isArray(val.wicketBalls) && val.wicketBalls.length > 0) {
-                wBalls = val.wicketBalls.map(b => Number(b || 0)).filter(b => b > 0);
-            } else if (Array.isArray(val.wicketMarkers) && val.wicketMarkers.length > 0) {
-                wBalls = extractWicketBallsFromMarkers(val.wicketMarkers);
-            }
-
-            return {
-                over: ovNum,
-                runs: rVal,
-                cumRuns: accRuns,
-                wickets: wVal,
-                wicketBalls: wBalls,
-                cumWickets: accWkts,
-                ballsInOver: ballsCount
-            };
-        });
-    }
-
-    function normalizeSeriesWickets(points, totalWickets, totalRuns) {
-        if (!Array.isArray(points) || points.length === 0) return [];
-        const normalized = points.map((pt, idx) => ({
-            over: Math.max(1, Number(pt.over || (idx + 1))),
-            runs: Math.max(0, Number(pt.runs || 0)),
-            cumRuns: pt.cumRuns !== undefined ? Math.max(0, Number(pt.cumRuns)) : undefined,
-            wickets: Math.max(0, Number(pt.wickets !== undefined ? pt.wickets : (pt.wkts !== undefined ? pt.wkts : 0))),
-            wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls.map(b => Number(b || 0)).filter(b => b > 0) : [],
-            cumWickets: pt.cumWickets !== undefined ? Math.max(0, Number(pt.cumWickets)) : null,
-            ballsInOver: pt.ballsInOver !== undefined ? Math.max(0, Math.min(6, Number(pt.ballsInOver))) : 6
-        }));
-
-        let accRuns = 0;
-        for (let i = 0; i < normalized.length; i++) {
-            if (normalized[i].cumRuns === undefined || Number.isNaN(normalized[i].cumRuns)) {
-                accRuns += normalized[i].runs;
-                normalized[i].cumRuns = accRuns;
-            } else {
-                accRuns = Math.max(accRuns, normalized[i].cumRuns);
-            }
-        }
-
-        let runningWickets = 0;
-        for (let i = 0; i < normalized.length; i++) {
-            const pt = normalized[i];
-            if (pt.cumWickets !== null && !Number.isNaN(pt.cumWickets)) {
-                const diff = Math.max(0, pt.cumWickets - runningWickets);
-                pt.wickets = Math.max(pt.wickets, diff);
-                runningWickets = Math.max(runningWickets, pt.cumWickets);
-            } else {
-                runningWickets += pt.wickets;
-                pt.cumWickets = runningWickets;
-            }
-        }
-
-        return normalized;
-    }
-
-    function buildFullOverSeries(points, maxOversLimit, oversVal, ballsVal, totalRuns, totalWickets, isInn1) {
-        const byOv = new Map();
-        (points || []).forEach((pt, idx) => {
-            const ovNum = Math.max(1, Number(pt.over || (idx + 1)));
-            byOv.set(ovNum, {
-                over: ovNum,
-                runs: Math.max(0, Number(pt.runs || 0)),
-                wickets: Math.max(0, Number(pt.wickets || 0)),
-                wicketBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [],
-                ballsInOver: pt.ballsInOver !== undefined ? Math.max(0, Math.min(6, Number(pt.ballsInOver))) : 6
-            });
-        });
-
-        const maxOvInt = Math.max(1, Number(maxOversLimit || 0), ...Array.from(byOv.keys()), Number(oversVal || 0) + (Number(ballsVal || 0) > 0 ? 1 : 0));
-        const completedOvers = Number(oversVal || 0);
-        const partialBalls = Number(ballsVal || 0);
-        const activeOvNum = partialBalls > 0 ? (completedOvers + 1) : completedOvers;
-
-        const maxShownOv = isInn1
-            ? maxOvInt
-            : Math.min(maxOvInt, Math.max(activeOvNum, ...Array.from(byOv.keys()), 1));
-
-        const full = [];
-        let accRuns = 0;
-        let accWkts = 0;
-
-        for (let ov = 1; ov <= maxShownOv; ov++) {
-            const existing = byOv.get(ov);
-            const hasStarted = ov <= activeOvNum || Boolean(existing);
-            const runsVal = existing ? existing.runs : 0;
-            const wktsVal = existing ? existing.wickets : 0;
-            accRuns += runsVal;
-            accWkts += wktsVal;
-
-            full.push({
-                over: ov,
-                runs: runsVal,
-                cumRuns: accRuns,
-                wickets: wktsVal,
-                wicketBalls: existing ? existing.wicketBalls : [],
-                cumWickets: accWkts,
-                ballsInOver: ov < activeOvNum ? 6 : (ov === activeOvNum ? (partialBalls > 0 ? partialBalls : 6) : 0),
-                hasStarted
-            });
-        }
-
-        return full;
-    }
-
-    function findSavedOverSeries(obj) {
-        if (!obj || typeof obj !== 'object') return null;
-
-        if (obj.overs && typeof obj.overs === 'object') {
-            const parsedOvers = parseOversMapToPoints(obj.overs);
-            if (parsedOvers.length > 0) {
-                return { series: parsedOvers, isMap: true };
-            }
-        }
-
-        if (obj.summary && Array.isArray(obj.summary.overGraphSeries) && obj.summary.overGraphSeries.length > 0) {
-            return { series: obj.summary.overGraphSeries, isMap: false };
-        }
-        if (Array.isArray(obj.overGraphSeries) && obj.overGraphSeries.length > 0) {
-            return { series: obj.overGraphSeries, isMap: false };
-        }
-
-        const mapCandidates = [
-            obj.oversMap,
-            obj.OversMap,
-            obj.OverStats,
-            obj.overStats,
-            obj.OversHistory,
-            obj.oversHistory,
-            obj.OverRuns,
-            obj.overRuns
-        ];
-        for (const cand of mapCandidates) {
-            if (cand && typeof cand === 'object') {
-                const parsed = parseOversMapToPoints(cand);
-                if (parsed.length > 0) {
-                    return { series: parsed, isMap: true };
-                }
-            }
-        }
-        return null;
-    }
-
-    function extractOverSeriesFromData(sourceData, innNum, fallbackTeam, fallbackRuns, fallbackWickets, fallbackOvers, fallbackBalls, fallbackBatStats, fallbackBowlStats, hasInn2StartedFlag, excludeTeamName, maxOvInt) {
-        const structInnNode = (sourceData === globalMatchData) ? getStructuredInningsNode(innNum) : null;
-        const legacyInnNode = sourceData ? (sourceData[`Innings_${innNum}`] || (sourceData.innings && (sourceData.innings[innNum] || sourceData.innings[String(innNum)]))) : null;
-        const innNode = structInnNode || legacyInnNode;
-
-        let batTeam = cleanName(structInnNode && structInnNode.summary && structInnNode.summary.battingTeam)
-            || cleanName(innNode && (innNode.BatTeam || (innNode.summary && innNode.summary.battingTeam)))
-            || (innNum === 1 ? cleanName(sourceData && sourceData.I1_BatTeam) : "")
-            || (innNum === 2 ? cleanName(sourceData && (sourceData.I2_BatTeam || sourceData.BatTeam)) : "")
-            || fallbackTeam
-            || (innNum === 1 ? "1st Innings" : "2nd Innings");
-
-        if (excludeTeamName && batTeam.toLowerCase() === String(excludeTeamName).toLowerCase() && fallbackTeam && fallbackTeam.toLowerCase() !== String(excludeTeamName).toLowerCase()) {
-            batTeam = fallbackTeam;
-        }
-
-        const savedFound = findSavedOverSeries(structInnNode)
-            || findSavedOverSeries(legacyInnNode)
-            || (innNum === 1 ? findSavedOverSeries(sourceData) : null);
-
-        const nodeWithTotals = (structInnNode && (structInnNode.totalRuns !== undefined || (structInnNode.summary && structInnNode.summary.totalRuns !== undefined)))
-            ? structInnNode
-            : innNode;
-
-        const structRuns = structInnNode
-            ? (structInnNode.totalRuns !== undefined ? Number(structInnNode.totalRuns) : (structInnNode.summary && structInnNode.summary.totalRuns !== undefined ? Number(structInnNode.summary.totalRuns) : undefined))
-            : undefined;
-
-        const totalRuns = structRuns !== undefined
-            ? structRuns
-            : ((nodeWithTotals && (nodeWithTotals.Runs !== undefined || nodeWithTotals.totalRuns !== undefined))
-                ? Number(nodeWithTotals.Runs !== undefined ? nodeWithTotals.Runs : nodeWithTotals.totalRuns)
-                : ((innNum === 1 && sourceData && sourceData.I1_Runs !== undefined)
-                    ? Number(sourceData.I1_Runs)
-                    : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Runs === undefined)
-                        ? 0
-                        : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackRuns || 0)))));
-
-        const structWickets = structInnNode
-            ? (structInnNode.wickets !== undefined ? Number(structInnNode.wickets) : (structInnNode.summary && structInnNode.summary.wickets !== undefined ? Number(structInnNode.summary.wickets) : undefined))
-            : undefined;
-
-        const totalWickets = structWickets !== undefined
-            ? structWickets
-            : ((nodeWithTotals && (nodeWithTotals.Wickets !== undefined || nodeWithTotals.wickets !== undefined))
-                ? Number(nodeWithTotals.Wickets !== undefined ? nodeWithTotals.Wickets : nodeWithTotals.wickets)
-                : ((innNum === 1 && sourceData && sourceData.I1_Wickets !== undefined)
-                    ? Number(sourceData.I1_Wickets)
-                    : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Wickets === undefined)
-                        ? 0
-                        : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackWickets || 0)))));
-
-        const obParsed = getNodeOversAndBalls(
-            structInnNode || nodeWithTotals,
-            (innNum === 1 && sourceData && sourceData.I1_Overs !== undefined)
-                ? Number(sourceData.I1_Overs)
-                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Overs === undefined)
-                    ? 0
-                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackOvers || 0))),
-            (innNum === 1 && sourceData && sourceData.I1_Balls !== undefined)
-                ? Number(sourceData.I1_Balls)
-                : ((innNum === 1 && hasInn2StartedFlag && sourceData && sourceData.I1_Balls === undefined)
-                    ? 0
-                    : ((innNum === 2 && !hasInn2StartedFlag) ? 0 : Number(fallbackBalls || 0)))
-        );
-
-        const oversVal = obParsed.overs;
-        const ballsVal = obParsed.balls;
-
-        const hasRealSeries = Boolean(savedFound && Array.isArray(savedFound.series) && savedFound.series.length > 0);
-        let rawPts = [];
-        if (hasRealSeries) {
-            rawPts = normalizeSeriesWickets(savedFound.series, totalWickets, totalRuns);
-        }
-
-        const points = buildFullOverSeries(rawPts, maxOvInt, oversVal, ballsVal, totalRuns, totalWickets, innNum === 1);
-
-        const batStats = (structInnNode && structInnNode.batting)
-            || (innNode && (innNode.BatsmanStats || innNode.batting))
-            || (innNum === 1 && sourceData && sourceData.I1_BatsmanStats)
-            || ((innNum === 1 && hasInn2StartedFlag && !sourceData.I1_BatsmanStats) ? {} : ((innNum === 2 && !hasInn2StartedFlag) ? {} : (fallbackBatStats || {})));
-
-        let foursCount = 0;
-        let sixesCount = 0;
-        if (batStats && typeof batStats === 'object') {
-            Object.values(batStats).forEach(st => {
-                if (st && typeof st === 'object') {
-                    foursCount += getStatNumber(st, ['Fours', 'fours'], 0);
-                    sixesCount += getStatNumber(st, ['Sixes', 'sixes'], 0);
-                }
-            });
-        }
-
-        const totalOversDecimal = oversVal + (ballsVal / 6.0);
-        const runRate = totalOversDecimal > 0 ? (totalRuns / totalOversDecimal) : 0;
-
-        const hasActivity = hasRealSeries || totalRuns > 0 || totalWickets > 0 || oversVal > 0 || ballsVal > 0;
-        const oversDisplayStr = `${oversVal}.${ballsVal}`;
-
-        return {
-            batTeam,
-            points,
-            hasRealSeries,
-            totalRuns,
-            totalWickets,
-            oversVal,
-            ballsVal,
-            oversText: `${oversVal}.${ballsVal}`,
-            oversDisplayStr,
-            foursCount,
-            sixesCount,
-            runRate,
-            hasActivity
-        };
-    }
-
-    function drawCricketBallMarker(ctx, cx, cy, radius = 6.5, ringColor = '#fb923c', seamAngle = -0.55) {
-        ctx.save();
-        ctx.translate(cx, cy);
-
-        ctx.beginPath();
-        ctx.arc(0, 0, radius + 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(2, 3, 6, 0.85)';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = ringColor;
-        ctx.stroke();
-
-        const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.1, 0, 0, radius);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.7, '#f8fafc');
-        grad.addColorStop(1, '#cbd5e1');
-
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-
-        ctx.rotate(seamAngle);
-        ctx.beginPath();
-        ctx.moveTo(-radius * 0.85, 0);
-        ctx.lineTo(radius * 0.85, 0);
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        ctx.restore();
-    }
-
-    function setModalGraphVisibility(open) {
-        isGraphViewOpen = Boolean(open);
-        const graphSec = document.getElementById('modalGraphSection');
-        const tablesSec = document.getElementById('scTablesContainer');
-        const toggleBtn = document.getElementById('toggleGraphBtn');
-
-        if (graphSec) graphSec.style.display = isGraphViewOpen ? 'block' : 'none';
-        if (tablesSec) tablesSec.style.display = isGraphViewOpen ? 'none' : 'block';
-        if (toggleBtn) {
-            toggleBtn.classList.toggle('active', isGraphViewOpen);
-            toggleBtn.innerText = isGraphViewOpen ? 'Scorecard' : 'Graph';
-        }
-    }
-
-    window.toggleModalGraph = function() {
-        setModalGraphVisibility(!isGraphViewOpen);
-        if (isGraphViewOpen) {
-            renderMatchGraph();
-        }
-    };
-
-    function drawFirstInningsBarChart(ctx, width, height, inn1Info) {
-        const padLeft = 62;
-        const padRight = 24;
-        const padTop = 34;
-        const padBottom = 46;
-        const plotW = width - padLeft - padRight;
-        const plotH = height - padTop - padBottom;
-
-        const pts = inn1Info.points || [];
-        const maxRuns = Math.max(8, ...pts.map(p => Number(p.runs || 0)));
-        const yMax = Math.ceil(maxRuns / 2) * 2;
-        const gridSteps = 5;
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 12px Arial';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText('RUNS', 10, padTop - 12);
-
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
-        ctx.lineWidth = 1;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 13px Arial';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-
-        for (let i = 0; i <= gridSteps; i++) {
-            const val = Math.round((yMax / gridSteps) * i);
-            const y = padTop + plotH - ((val / yMax) * plotH);
-            ctx.beginPath();
-            ctx.moveTo(padLeft, y);
-            ctx.lineTo(padLeft + plotW, y);
-            ctx.stroke();
-            ctx.fillText(String(val), padLeft - 10, y);
-        }
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, padTop);
-        ctx.lineTo(padLeft, padTop + plotH);
-        ctx.lineTo(padLeft + plotW, padTop + plotH);
-        ctx.stroke();
-
-        if (pts.length === 0) {
-            ctx.fillStyle = '#fde047';
-            ctx.font = 'bold 17px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('Over-by-over saved data not found in Firebase yet', padLeft + plotW / 2, padTop + plotH / 2);
-            return;
-        }
-
-        const slotW = plotW / pts.length;
-        const barW = Math.min(46, Math.max(12, slotW * 0.52));
-
-        pts.forEach((pt, idx) => {
-            const runsVal = Number(pt.runs || 0);
-            const wktsVal = Number(pt.wickets || 0);
-            const hasStarted = pt.hasStarted !== false;
-            const barH = runsVal > 0 ? Math.max(4, (runsVal / yMax) * plotH) : (hasStarted ? 2 : 0);
-            const xCenter = padLeft + (idx * slotW) + (slotW / 2);
-            const xLeft = xCenter - (barW / 2);
-            const yTop = padTop + plotH - barH;
-
-            if (barH > 0) {
-                const grad = ctx.createLinearGradient(0, yTop, 0, padTop + plotH);
-                if (hasStarted) {
-                    grad.addColorStop(0, '#7dd3fc');
-                    grad.addColorStop(1, '#2563eb');
-                } else {
-                    grad.addColorStop(0, 'rgba(148, 163, 184, 0.25)');
-                    grad.addColorStop(1, 'rgba(30, 41, 59, 0.25)');
-                }
-                ctx.fillStyle = grad;
-                ctx.fillRect(xLeft, yTop, barW, barH);
-
-                ctx.strokeStyle = hasStarted ? '#ffffff' : 'rgba(148, 163, 184, 0.45)';
-                ctx.lineWidth = 1.2;
-                ctx.strokeRect(xLeft, yTop, barW, barH);
-            }
-
-            const runLabelY = barH > 0 ? (yTop - 6) : (padTop + plotH - 6);
-            if (hasStarted) {
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 14px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                ctx.fillText(String(runsVal), xCenter, runLabelY);
-            }
-
-            if (wktsVal > 0) {
-                const wBalls = Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [];
-                const gapAboveRunText = hasStarted ? 28 : 16;
-                for (let w = 0; w < wktsVal; w++) {
-                    const bNum = wBalls[w] ? Math.max(1, Math.min(6, Number(wBalls[w]))) : (w + 1);
-                    const ballOffsetX = wktsVal > 1 ? (((bNum - 1) / 5) - 0.5) * Math.min(24, barW * 0.7) : 0;
-                    const dotX = Math.max(padLeft + 10, Math.min(padLeft + plotW - 10, xCenter + ballOffsetX));
-                    const dotY = Math.max(padTop + 11, runLabelY - gapAboveRunText - (w * 18));
-                    drawCricketBallMarker(ctx, dotX, dotY, 6.2, '#fb923c', -0.5);
-                }
-            }
-
-            ctx.fillStyle = '#fde047';
-            ctx.font = 'bold 13px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillText(`O${pt.over || (idx + 1)}`, xCenter, padTop + plotH + 10);
-        });
-    }
-
-    function drawSecondInningsComparisonChart(ctx, width, height, inn1Info, inn2Info, maxOversLimit) {
-        const padLeft = 64;
-        const padRight = 28;
-        const padTop = 28;
-        const padBottom = 46;
-        const plotW = width - padLeft - padRight;
-        const plotH = height - padTop - padBottom;
-
-        const p1 = inn1Info.points || [];
-        const p2 = inn2Info.points || [];
-        const maxOversCount = Math.max(1, Number(maxOversLimit || 0), p1.length, p2.length);
-
-        const maxCum1 = p1.length > 0 ? Math.max(...p1.map(x => Number(x.cumRuns || 0)), Number(inn1Info.totalRuns || 0)) : Number(inn1Info.totalRuns || 0);
-        const maxCum2 = p2.length > 0 ? Math.max(...p2.map(x => Number(x.cumRuns || 0)), Number(inn2Info.totalRuns || 0)) : Number(inn2Info.totalRuns || 0);
-        const yMax = Math.max(10, Math.ceil(Math.max(maxCum1, maxCum2) / 5) * 5);
-        const gridSteps = 5;
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 12px Arial';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.fillText('RUNS', 8, padTop - 10);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 1;
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 13px Arial';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-
-        for (let i = 0; i <= gridSteps; i++) {
-            const val = Math.round((yMax / gridSteps) * i);
-            const y = padTop + plotH - ((val / yMax) * plotH);
-            ctx.beginPath();
-            ctx.moveTo(padLeft, y);
-            ctx.lineTo(padLeft + plotW, y);
-            ctx.stroke();
-            ctx.fillText(String(val), padLeft - 10, y);
-        }
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, padTop);
-        ctx.lineTo(padLeft, padTop + plotH);
-        ctx.lineTo(padLeft + plotW, padTop + plotH);
-        ctx.stroke();
-
-        const xForOverPos = (overPos) => {
-            const clamped = Math.max(0, Math.min(maxOversCount, overPos));
-            return padLeft + (clamped / maxOversCount) * plotW;
-        };
-        const yForRuns = (rVal) => padTop + plotH - ((Number(rVal || 0) / yMax) * plotH);
-
-        const stepTick = maxOversCount > 25 ? 5 : 1;
-        for (let ov = 1; ov <= maxOversCount; ov += stepTick) {
-            const x = xForOverPos(ov);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 13px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillText(`${ov}`, x, padTop + plotH + 10);
-        }
-        if (maxOversCount > 1 && ((maxOversCount - 1) % stepTick !== 0)) {
-            const xEnd = xForOverPos(maxOversCount);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 13px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'top';
-            ctx.fillText(`${maxOversCount}`, xEnd, padTop + plotH + 10);
-        }
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = 'bold 12px Arial';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText('OVERS', 8, padTop + plotH + 11);
-
-        const buildSeriesCoords = (seriesPts, innInfo) => {
-            const coords = [{ x: xForOverPos(0), y: yForRuns(0), wkts: 0, wBalls: [], ovNum: 0 }];
-            if (!seriesPts || seriesPts.length === 0) return coords;
-
-            seriesPts.forEach((pt, idx) => {
-                if (pt.hasStarted === false) return;
-                const ovNum = Number(pt.over || (idx + 1));
-                const isLastActive = (idx === seriesPts.length - 1) || (seriesPts[idx + 1] && seriesPts[idx + 1].hasStarted === false);
-                let pos = ovNum;
-                if (isLastActive && innInfo && Number(innInfo.ballsVal || 0) > 0 && Number(innInfo.ballsVal || 0) < 6 && ovNum === (Number(innInfo.oversVal || 0) + 1)) {
-                    pos = Number(innInfo.oversVal || 0) + (Number(innInfo.ballsVal || 0) / 6);
-                }
-                coords.push({
-                    x: xForOverPos(pos),
-                    y: yForRuns(pt.cumRuns),
-                    wkts: Number(pt.wickets || 0),
-                    wBalls: Array.isArray(pt.wicketBalls) ? pt.wicketBalls : [],
-                    ovNum
-                });
-            });
-            return coords;
-        };
-
-        const drawLineSeries = (coords, lineColor, ringColor, isSecondInn) => {
-            if (!coords || coords.length <= 1) return;
-
-            ctx.save();
-            ctx.strokeStyle = lineColor;
-            ctx.lineWidth = 4.5;
-            ctx.lineJoin = 'round';
-            ctx.lineCap = 'round';
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-            ctx.shadowBlur = 7;
-            ctx.shadowOffsetY = 3;
-
-            ctx.beginPath();
-            coords.forEach((pt, idx) => {
-                if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                else ctx.lineTo(pt.x, pt.y);
-            });
-            ctx.stroke();
-            ctx.restore();
-
-            for (let idx = 1; idx < coords.length; idx++) {
-                const pt = coords[idx];
-                const prev = coords[idx - 1];
-                if (pt.wkts > 0) {
-                    const angle = isSecondInn ? -0.65 : 0.45;
-                    for (let w = 0; w < pt.wkts; w++) {
-                        let drawX = pt.x;
-                        let drawY = pt.y;
-
-                        if (pt.wBalls[w] && Number(pt.wBalls[w]) >= 1 && Number(pt.wBalls[w]) <= 6) {
-                            const frac = Number(pt.wBalls[w]) / 6;
-                            drawX = prev.x + ((pt.x - prev.x) * frac);
-                            drawY = prev.y + ((pt.y - prev.y) * frac);
-                        } else if (pt.wkts > 1) {
-                            const t = (w + 0.5) / pt.wkts;
-                            drawX = prev.x + ((pt.x - prev.x) * t);
-                            drawY = prev.y + ((pt.y - prev.y) * t);
-                        }
-
-                        drawX = Math.max(padLeft + 8, Math.min(padLeft + plotW - 8, drawX));
-                        drawY = Math.max(padTop + 8, Math.min(padTop + plotH - 8, drawY));
-                        drawCricketBallMarker(ctx, drawX, drawY, 6.5, ringColor, angle);
-                    }
-                } else {
-                    ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-                    ctx.fillStyle = lineColor;
-                    ctx.fill();
-                }
-            }
-        };
-
-        const coords1 = buildSeriesCoords(p1, inn1Info);
-        const coords2 = buildSeriesCoords(p2, inn2Info);
-
-        drawLineSeries(coords1, '#fde047', '#fb923c', false);
-        drawLineSeries(coords2, '#ff4d4d', '#38bdf8', true);
-    }
-
-    function formatRemainingOversText(ballsRemaining) {
-        const remOv = Math.floor(ballsRemaining / 6);
-        const remBl = ballsRemaining % 6;
-        return remBl > 0 ? `${remOv}.${remBl}` : `${remOv}`;
-    }
-
-    function buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode) {
-        const isOver = Boolean(sourceData && (sourceData.IsOver || sourceData.IsGameOver));
-        const target = Number((sourceData && (sourceData.Target || sourceData.TargetRuns)) || (inn1Info.totalRuns + 1));
-
-        const ballsBowled2 = (Number(inn2Info.oversVal || 0) * 6) + Number(inn2Info.ballsVal || 0);
-        const totalBallsAllowed = Math.max(1, maxOvInt * 6);
-        const ballsRemaining = Math.max(0, totalBallsAllowed - ballsBowled2);
-        const oversRemainingDecimal = ballsRemaining / 6;
-        const runsNeeded = Math.max(0, target - Number(inn2Info.totalRuns || 0));
-
-        if (!isOver && runsNeeded > 0 && ballsRemaining > 0) {
-            const rrr = (runsNeeded / oversRemainingDecimal).toFixed(2);
-            const ovLabel = formatRemainingOversText(ballsRemaining);
-            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS (${ballsRemaining} BALLS) AT ${rrr} RRR`;
-        }
-
-        const verifiedMsg = getVerifiedResultMessage(sourceData, isOver, isSoMode);
-        if (verifiedMsg) {
-            return verifiedMsg;
-        }
-        if (isOver && target > 0 && Number(inn2Info.totalRuns || 0) >= target) {
-            return `${inn2Info.batTeam} won the match!`;
-        }
-        if (isOver && target > 0 && Number(inn2Info.totalRuns || 0) === target - 1) {
-            return "Match Tied!";
-        }
-        if (isOver && target > 0) {
-            const runsShort = Math.max(0, (target - 1) - Number(inn2Info.totalRuns || 0));
-            return `${inn1Info.batTeam} won by ${runsShort} ${runsShort === 1 ? 'run' : 'runs'}!`;
-        }
-        if (runsNeeded > 0 && ballsRemaining > 0) {
-            const rrr = (runsNeeded / oversRemainingDecimal).toFixed(2);
-            const ovLabel = formatRemainingOversText(ballsRemaining);
-            return `${inn2Info.batTeam} NEED ${runsNeeded} MORE FROM ${ovLabel} OVERS (${ballsRemaining} BALLS) AT ${rrr} RRR`;
-        }
-        return `${inn2Info.batTeam}: ${inn2Info.totalRuns}/${inn2Info.totalWickets} (${inn2Info.oversDisplayStr}) vs ${inn1Info.batTeam}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversDisplayStr})`;
-    }
-
-    function renderMatchGraph() {
-        if (!globalMatchData || !isGraphViewOpen) return;
-
-        const soInfo = getSuperOverInfo(globalMatchData);
-        const isSoMode = soInfo.exists && selectedModalMode === 'so';
-        const sourceData = isSoMode ? soInfo.roundData : globalMatchData;
-
-        let defaultT1 = "Team A";
-        let defaultT2 = "Team B";
-        let mIdx = parseInt(matchIndex) || 0;
-        if (globalTourData) {
-            if (mIdx >= 300) {
-                defaultT1 = globalTourData.SemiFinal_Winner_0 || "Team A";
-                defaultT2 = globalTourData.SemiFinal_Winner_1 || "Team B";
-            } else if (mIdx >= 200) {
-                let sfIndex = mIdx - 200;
-                defaultT1 = globalTourData[`QuarterFinal_Winner_${sfIndex * 2}`] || "Team A";
-                defaultT2 = globalTourData[`QuarterFinal_Winner_${sfIndex * 2 + 1}`] || "Team B";
-            }
-        }
-        const team1 = cleanName(globalMatchData.Team1) || defaultT1;
-        const team2 = cleanName(globalMatchData.Team2) || defaultT2;
-        const inn2Started = hasSecondInningsStarted(sourceData, isSoMode);
-        const maxOvInt = isSoMode ? 1 : (parseInt(globalMatchData.OversLimit || globalMatchData.oversLimit || globalMatchData.overs || "20") || 20);
-
-        const preferredInn1Team = cleanName(sourceData.I1_BatTeam)
-            || (inn2Started && cleanName(sourceData.BatTeam) ? (cleanName(sourceData.BatTeam).toLowerCase() === team1.toLowerCase() ? team2 : team1) : team1);
-
-        const inn1Info = extractOverSeriesFromData(
-            sourceData,
-            1,
-            preferredInn1Team,
-            !inn2Started ? sourceData.Runs : 0,
-            !inn2Started ? sourceData.Wickets : 0,
-            !inn2Started ? sourceData.Overs : 0,
-            !inn2Started ? sourceData.Balls : 0,
-            !inn2Started ? sourceData.BatsmanStats : {},
-            !inn2Started ? sourceData.BowlerStats : {},
-            inn2Started,
-            null,
-            maxOvInt
-        );
-
-        const preferredInn2Team = inn1Info.batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
-
-        const inn2Info = extractOverSeriesFromData(
-            sourceData,
-            2,
-            preferredInn2Team,
-            inn2Started ? sourceData.Runs : 0,
-            inn2Started ? sourceData.Wickets : 0,
-            inn2Started ? sourceData.Overs : 0,
-            inn2Started ? sourceData.Balls : 0,
-            inn2Started ? sourceData.BatsmanStats : {},
-            inn2Started ? sourceData.BowlerStats : {},
-            inn2Started,
-            inn1Info.batTeam,
-            maxOvInt
-        );
-
-        const showComparison = inn2Started || inn2Info.hasActivity;
-
-        const titleEl = document.getElementById('graphTitle');
-        const subEl = document.getElementById('graphSubtitle');
-        const legendEl = document.getElementById('graphLegend');
-        const inn1StripEl = document.getElementById('inn1MetricsStrip');
-        const compTableEl = document.getElementById('compSummaryTable');
-        const noteEl = document.getElementById('graphStatusNote');
-        const canvas = document.getElementById('matchGraphCanvas');
-
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        if (!showComparison) {
-            if (inn1StripEl) inn1StripEl.style.display = 'grid';
-            if (compTableEl) compTableEl.style.display = 'none';
-
-            const projectedScore = Math.round(inn1Info.runRate * maxOvInt);
-
-            document.getElementById('inn1MetricRR').innerText = inn1Info.runRate.toFixed(2);
-            document.getElementById('inn1Metric4s').innerText = String(inn1Info.foursCount);
-            document.getElementById('inn1Metric6s').innerText = String(inn1Info.sixesCount);
-            document.getElementById('inn1MetricProj').innerText = String(projectedScore);
-
-            titleEl.innerText = `${inn1Info.batTeam.toUpperCase()} — ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText}/${maxOvInt} Ov)`;
-            subEl.innerText = `CRR: ${inn1Info.runRate.toFixed(2)}  |  Projected: ${projectedScore}`;
-            legendEl.innerHTML = `
-                <span class="legend-item"><span class="legend-swatch-bar"></span>Runs / Over</span>
-                <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
-            `;
-            drawFirstInningsBarChart(ctx, canvas.width, canvas.height, inn1Info);
-            noteEl.innerText = `${inn1Info.batTeam.toUpperCase()}: ${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversText} OV)  |  RR: ${inn1Info.runRate.toFixed(2)}  |  4s: ${inn1Info.foursCount}  |  6s: ${inn1Info.sixesCount}  |  PROJ: ${projectedScore}`;
-        } else {
-            if (inn1StripEl) inn1StripEl.style.display = 'none';
-            if (compTableEl) compTableEl.style.display = 'block';
-            titleEl.innerText = 'COMPARISON';
-            subEl.innerText = `${inn1Info.batTeam} vs ${inn2Info.batTeam} — Cumulative Runs & Wickets`;
-            legendEl.innerHTML = `
-                <span class="legend-item"><span class="legend-swatch-inn1"></span>${inn1Info.batTeam}</span>
-                <span class="legend-item"><span class="legend-swatch-inn2"></span>${inn2Info.batTeam}</span>
-                <span class="legend-item"><span class="legend-swatch-wkt"></span>Wicket</span>
-            `;
-            drawSecondInningsComparisonChart(ctx, canvas.width, canvas.height, inn1Info, inn2Info, maxOvInt);
-
-            document.getElementById('compTeam1Name').innerText = inn1Info.batTeam.toUpperCase();
-            document.getElementById('compTeam1Score').innerText = `${inn1Info.totalRuns}/${inn1Info.totalWickets} (${inn1Info.oversDisplayStr})`;
-            document.getElementById('compTeam1Fours').innerText = String(inn1Info.foursCount);
-            document.getElementById('compTeam1Sixes').innerText = String(inn1Info.sixesCount);
-            document.getElementById('compTeam1RR').innerText = inn1Info.runRate.toFixed(2);
-
-            document.getElementById('compTeam2Name').innerText = inn2Info.batTeam.toUpperCase();
-            document.getElementById('compTeam2Score').innerText = `${inn2Info.totalRuns}/${inn2Info.totalWickets} (${inn2Info.oversDisplayStr})`;
-            document.getElementById('compTeam2Fours').innerText = String(inn2Info.foursCount);
-            document.getElementById('compTeam2Sixes').innerText = String(inn2Info.sixesCount);
-            document.getElementById('compTeam2RR').innerText = inn2Info.runRate.toFixed(2);
-
-            noteEl.innerText = buildComparisonStatusText(sourceData, inn1Info, inn2Info, maxOvInt, isSoMode);
-        }
-    }
-
     const modal = document.getElementById('scorecardModal');
     const scorecardBtn = document.getElementById('scorecardBtn');
     const closeModalBtn = document.getElementById('closeModalBtn');
@@ -2082,7 +936,6 @@
         modal.scrollTop = 0;
         userSwitchedModalMode = false;
         userSwitchedModalInnings = false;
-        setModalGraphVisibility(false);
 
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
             document.activeElement.blur();
@@ -2102,7 +955,6 @@
     }
 
     function closeScorecardModal() {
-        setModalGraphVisibility(false);
         modal.style.display = 'none';
         document.body.classList.remove('scorecard-modal-open');
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
@@ -2234,10 +1086,7 @@
         }
 
         if (modalOpen) {
-            if (keyLower === 'g') {
-                event.preventDefault();
-                window.toggleModalGraph();
-            } else if (keyLower === 'q' || keyLower === 'w' || keyLower === 'e') {
+            if (keyLower === 'q' || keyLower === 'w' || keyLower === 'e') {
                 event.preventDefault();
                 modal.scrollTop = Math.max(0, modal.scrollTop - 120);
             } else if (keyLower === 'z' || keyLower === 'x' || keyLower === 'c') {
@@ -2306,15 +1155,7 @@
                 document.getElementById('tourName').innerText = tName.toUpperCase();
                 document.getElementById('scTourName').innerText = tName.toUpperCase();
 
-                const tag = resolveStageTagFromContext(matchIndex, stageName);
-                let matchData = (data.Matches && (
-                    data.Matches[`Match_${matchIndex}`] ||
-                    data.Matches[`Match_${tag}_${matchIndex}`] ||
-                    data.Matches[`Match_R16_${matchIndex}`] ||
-                    data.Matches[`Match_QF_${matchIndex}`] ||
-                    data.Matches[`Match_SF_${matchIndex}`] ||
-                    data.Matches[`Match_F_${matchIndex}`]
-                )) || {};
+                let matchData = (data.Matches && data.Matches[`Match_${matchIndex}`]) || {};
                 globalMatchData = matchData;
                 updateScoreboardUI(matchData, data);
 
@@ -2323,17 +1164,6 @@
                 }
             } else {
                 updateScoreboardUI({}, null);
-            }
-        });
-
-        const structTourRef = ref(db, `tournaments/${tourKey}`);
-        onValue(structTourRef, (snapshot) => {
-            globalStructuredTourData = snapshot.exists() ? snapshot.val() : null;
-            if (globalMatchData) {
-                updateScoreboardUI(globalMatchData, globalTourData);
-                if (isScorecardOpen()) {
-                    renderModalScorecard();
-                }
             }
         });
     }
@@ -2400,15 +1230,10 @@
         const currentInnNum = inn2Started ? 2 : 1;
         const currentInnNode = getInningsNode(activeData, currentInnNum);
 
-        let runs = (currentInnNode && (currentInnNode.Runs !== undefined || currentInnNode.totalRuns !== undefined))
-            ? Number(currentInnNode.Runs !== undefined ? currentInnNode.Runs : currentInnNode.totalRuns)
-            : Number(activeData.Runs || 0);
-        let wickets = (currentInnNode && (currentInnNode.Wickets !== undefined || currentInnNode.wickets !== undefined))
-            ? Number(currentInnNode.Wickets !== undefined ? currentInnNode.Wickets : currentInnNode.wickets)
-            : Number(activeData.Wickets || 0);
-        const obCurr = getNodeOversAndBalls(currentInnNode, activeData.Overs !== undefined ? activeData.Overs : 0, activeData.Balls || 0);
-        let balls = obCurr.balls;
-        let overs = obCurr.overs;
+        let runs = Number((currentInnNode && currentInnNode.Runs !== undefined) ? currentInnNode.Runs : (activeData.Runs || 0));
+        let wickets = Number((currentInnNode && currentInnNode.Wickets !== undefined) ? currentInnNode.Wickets : (activeData.Wickets || 0));
+        let balls = Number((currentInnNode && currentInnNode.Balls !== undefined) ? currentInnNode.Balls : (activeData.Balls || 0));
+        let overs = Number((currentInnNode && currentInnNode.Overs !== undefined) ? currentInnNode.Overs : (activeData.Overs || 0));
         let maxOvers = showSuperOverNow ? "1" : String(matchData.OversLimit || matchData.oversLimit || matchData.overs || "20");
         let target = Number(activeData.Target || activeData.TargetRuns || 0);
 
@@ -2416,8 +1241,8 @@
         let isOver = Boolean(activeData.IsOver || activeData.IsGameOver || false);
 
         let batTeam = inn2Started
-            ? (cleanName(currentInnNode && (currentInnNode.BatTeam || (currentInnNode.summary && currentInnNode.summary.battingTeam))) || cleanName(activeData.BatTeam) || team2)
-            : (cleanName(currentInnNode && (currentInnNode.BatTeam || (currentInnNode.summary && currentInnNode.summary.battingTeam))) || cleanName(activeData.I1_BatTeam) || cleanName(activeData.BatTeam) || team1);
+            ? (cleanName(currentInnNode && currentInnNode.BatTeam) || cleanName(activeData.BatTeam) || team2)
+            : (cleanName(currentInnNode && currentInnNode.BatTeam) || cleanName(activeData.I1_BatTeam) || cleanName(activeData.BatTeam) || team1);
         let bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
         document.getElementById('batTeamName').innerText = batTeam.toUpperCase();
@@ -2573,7 +1398,7 @@
 
         detectBallEvent(displayBallsStr, runs, wickets, showSuperOverNow ? `so_${soInfo.round}` : 'main');
 
-        let batStats = (currentInnNode && (currentInnNode.BatsmanStats || currentInnNode.batting)) || activeData.BatsmanStats || {};
+        let batStats = (currentInnNode && currentInnNode.BatsmanStats) || activeData.BatsmanStats || {};
         const explicitNotOutName = cleanName((currentInnNode && currentInnNode.NotOutBatter) || activeData.NotOutBatter);
         const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
 
@@ -2623,7 +1448,7 @@
             document.getElementById('battersInfo').innerHTML = p2Line ? `${p1Line}<br>${p2Line}` : p1Line;
         }
 
-        let bowlStats = (currentInnNode && (currentInnNode.BowlerStats || currentInnNode.bowling)) || activeData.BowlerStats || {};
+        let bowlStats = (currentInnNode && currentInnNode.BowlerStats) || activeData.BowlerStats || {};
         let bObj = bowlStats[bowler] || null;
         if (!bObj && bowlStats && typeof bowlStats === 'object') {
             for (const [k, v] of Object.entries(bowlStats)) {
@@ -2763,30 +1588,19 @@
         let maxOv = isSoMode ? "1" : String(mData.OversLimit || mData.oversLimit || mData.overs || "20");
 
         if (currentActiveInnings === 1) {
-            batTeam = cleanName(inn1Node && (inn1Node.BatTeam || (inn1Node.summary && inn1Node.summary.battingTeam))) || cleanName(sourceData.I1_BatTeam) || (!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1;
+            batTeam = cleanName(inn1Node && inn1Node.BatTeam) || cleanName(sourceData.I1_BatTeam) || (!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1;
             bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
-            runs = (inn1Node && (inn1Node.Runs !== undefined || inn1Node.totalRuns !== undefined))
-                ? Number(inn1Node.Runs !== undefined ? inn1Node.Runs : inn1Node.totalRuns)
-                : (sourceData.I1_Runs !== undefined ? Number(sourceData.I1_Runs) : (!inn2Started ? Number(sourceData.Runs || 0) : 0));
+            runs = (inn1Node && inn1Node.Runs !== undefined) ? Number(inn1Node.Runs) : (sourceData.I1_Runs !== undefined ? Number(sourceData.I1_Runs) : (!inn2Started ? Number(sourceData.Runs || 0) : 0));
+            wickets = (inn1Node && inn1Node.Wickets !== undefined) ? Number(inn1Node.Wickets) : (sourceData.I1_Wickets !== undefined ? Number(sourceData.I1_Wickets) : (!inn2Started ? Number(sourceData.Wickets || 0) : 0));
+            overs = (inn1Node && inn1Node.Overs !== undefined) ? Number(inn1Node.Overs) : (sourceData.I1_Overs !== undefined ? Number(sourceData.I1_Overs) : (!inn2Started ? Number(sourceData.Overs || 0) : 0));
+            balls = (inn1Node && inn1Node.Balls !== undefined) ? Number(inn1Node.Balls) : (sourceData.I1_Balls !== undefined ? Number(sourceData.I1_Balls) : (!inn2Started ? Number(sourceData.Balls || 0) : 0));
 
-            wickets = (inn1Node && (inn1Node.Wickets !== undefined || inn1Node.wickets !== undefined))
-                ? Number(inn1Node.Wickets !== undefined ? inn1Node.Wickets : inn1Node.wickets)
-                : (sourceData.I1_Wickets !== undefined ? Number(sourceData.I1_Wickets) : (!inn2Started ? Number(sourceData.Wickets || 0) : 0));
-
-            const ob1 = getNodeOversAndBalls(
-                inn1Node,
-                sourceData.I1_Overs !== undefined ? Number(sourceData.I1_Overs) : (!inn2Started ? Number(sourceData.Overs || 0) : 0),
-                sourceData.I1_Balls !== undefined ? Number(sourceData.I1_Balls) : (!inn2Started ? Number(sourceData.Balls || 0) : 0)
-            );
-            overs = ob1.overs;
-            balls = ob1.balls;
-
-            batStats = (inn1Node && (inn1Node.BatsmanStats || inn1Node.batting))
+            batStats = (inn1Node && inn1Node.BatsmanStats)
                 || sourceData.I1_BatsmanStats
                 || (!inn2Started ? (sourceData.BatsmanStats || {}) : {});
 
-            bowlStats = (inn1Node && (inn1Node.BowlerStats || inn1Node.bowling))
+            bowlStats = (inn1Node && inn1Node.BowlerStats)
                 || sourceData.I1_BowlerStats
                 || (!inn2Started ? (sourceData.BowlerStats || {}) : {});
 
@@ -2798,25 +1612,16 @@
                 || sourceData.I1_NotOutBatter
                 || (!inn2Started ? sourceData.NotOutBatter : ""));
         } else {
-            batTeam = cleanName(inn2Node && (inn2Node.BatTeam || (inn2Node.summary && inn2Node.summary.battingTeam))) || cleanName(sourceData.BatTeam) || team2;
+            batTeam = cleanName(inn2Node && inn2Node.BatTeam) || cleanName(sourceData.BatTeam) || team2;
             bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
-            runs = (inn2Node && (inn2Node.Runs !== undefined || inn2Node.totalRuns !== undefined))
-                ? Number(inn2Node.Runs !== undefined ? inn2Node.Runs : inn2Node.totalRuns)
-                : (inn2Started ? Number(sourceData.Runs || 0) : 0);
-            wickets = (inn2Node && (inn2Node.Wickets !== undefined || inn2Node.wickets !== undefined))
-                ? Number(inn2Node.Wickets !== undefined ? inn2Node.Wickets : inn2Node.wickets)
-                : (inn2Started ? Number(sourceData.Wickets || 0) : 0);
-            const ob2 = getNodeOversAndBalls(
-                inn2Node,
-                inn2Started ? Number(sourceData.Overs || 0) : 0,
-                inn2Started ? Number(sourceData.Balls || 0) : 0
-            );
-            overs = ob2.overs;
-            balls = ob2.balls;
+            runs = (inn2Node && inn2Node.Runs !== undefined) ? Number(inn2Node.Runs) : (inn2Started ? Number(sourceData.Runs || 0) : 0);
+            wickets = (inn2Node && inn2Node.Wickets !== undefined) ? Number(inn2Node.Wickets) : (inn2Started ? Number(sourceData.Wickets || 0) : 0);
+            overs = (inn2Node && inn2Node.Overs !== undefined) ? Number(inn2Node.Overs) : (inn2Started ? Number(sourceData.Overs || 0) : 0);
+            balls = (inn2Node && inn2Node.Balls !== undefined) ? Number(inn2Node.Balls) : (inn2Started ? Number(sourceData.Balls || 0) : 0);
 
-            batStats = (inn2Node && (inn2Node.BatsmanStats || inn2Node.batting)) || (inn2Started ? (sourceData.BatsmanStats || {}) : {});
-            bowlStats = (inn2Node && (inn2Node.BowlerStats || inn2Node.bowling)) || (inn2Started ? (sourceData.BowlerStats || {}) : {});
+            batStats = (inn2Node && inn2Node.BatsmanStats) || (inn2Started ? (sourceData.BatsmanStats || {}) : {});
+            bowlStats = (inn2Node && inn2Node.BowlerStats) || (inn2Started ? (sourceData.BowlerStats || {}) : {});
 
             explicitNotOutFlag = (inn2Node && inn2Node.IsAllOut !== undefined)
                 ? Boolean(inn2Node.IsAllOut)
@@ -2960,10 +1765,6 @@
             }
         } else {
             bowlRowsContainer.innerHTML = '<div style="padding: 10px; color: #94a3b8; font-size: 20px;">No bowling records available.</div>';
-        }
-
-        if (isGraphViewOpen) {
-            renderMatchGraph();
         }
     }
 </script>

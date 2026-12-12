@@ -630,7 +630,6 @@
     let lastStoredBowler = "";
     let previousOverBalls = "";
 
-    // স্থির ২টি ব্যাটার স্লট (Rename হলে স্লটের জায়গা ও রান-বল ঠিক রেখে শুধু নাম আপডেট হবে)
     const fixedCreaseState = {
         contextKey: "",
         slot1: "",
@@ -859,6 +858,23 @@
             }
         };
 
+        // প্রথমে BatsmanStats থেকে সক্রিয় (ActiveBatting / isOnCrease) এবং Out নয় এমন ব্যাটারদের যুক্ত করা
+        if (batStats && typeof batStats === 'object') {
+            const sortedEntries = Object.entries(batStats).sort((a, b) => {
+                const ordA = (a[1] && a[1].battingOrder !== undefined) ? Number(a[1].battingOrder) : 999;
+                const ordB = (b[1] && b[1].battingOrder !== undefined) ? Number(b[1].battingOrder) : 999;
+                return ordA - ordB;
+            });
+            for (const [k, v] of sortedEntries) {
+                if (currentCreasePool.length >= 2) break;
+                const t = cleanName((v && v.name) || k);
+                if (!t || isPlaceholderBatterName(t) || outLower.has(t.toLowerCase())) continue;
+                if (v && typeof v === 'object' && (v.ActiveBatting === true || v.isOnCrease === true)) {
+                    addPoolName(t);
+                }
+            }
+        }
+
         if (rawS1 && rawS2) {
             addPoolName(rawS1);
             addPoolName(rawS2);
@@ -878,7 +894,7 @@
                 if (currentCreasePool.length >= 2) break;
                 const t = cleanName((v && v.name) || k);
                 if (!t || isPlaceholderBatterName(t) || outLower.has(t.toLowerCase())) continue;
-                if (v && typeof v === 'object' && (v.ActiveBatting === true || v.isOnCrease === true || (!isInningsFinished && hasPlayerParticipated(v)))) {
+                if (v && typeof v === 'object' && (!isInningsFinished && hasPlayerParticipated(v))) {
                     addPoolName(t);
                 }
             }
@@ -898,7 +914,6 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            // স্লটে থাকা ব্যাটার আউট হয়ে গেলে বা ক্রিজে না থাকলে স্লট ফাঁকা হবে
             if (fixedCreaseState.slot1 && !isNameStillInCrease(fixedCreaseState.slot1)) {
                 fixedCreaseState.slot1 = "";
             }
@@ -906,28 +921,23 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            // দুই স্লটেই ব্যাটার থাকলে এবং ঠিক ২ জন ক্রিজে থাকলে (যেমন Rename করা হলে), পুরনো নামকে নতুন নামে আপডেট করা
-            if (fixedCreaseState.slot1 && fixedCreaseState.slot2 && currentCreasePool.length === 2) {
-                const s1Lower = fixedCreaseState.slot1.toLowerCase();
-                const s2Lower = fixedCreaseState.slot2.toLowerCase();
+            // লাইভ Rename হলে সাথে সাথে স্লটের নাম বদলে যাওয়া নিশ্চিত করা
+            if (currentCreasePool.length > 0) {
                 const poolLowers = currentCreasePool.map(x => x.toLowerCase());
+                const s1Lower = fixedCreaseState.slot1 ? fixedCreaseState.slot1.toLowerCase() : "";
+                const s2Lower = fixedCreaseState.slot2 ? fixedCreaseState.slot2.toLowerCase() : "";
 
-                const s1StillPresent = poolLowers.includes(s1Lower);
-                const s2StillPresent = poolLowers.includes(s2Lower);
-
-                if (s1StillPresent && !s2StillPresent) {
-                    const replacement = currentCreasePool.find(x => x.toLowerCase() !== s1Lower);
-                    if (replacement) fixedCreaseState.slot2 = replacement;
-                } else if (!s1StillPresent && s2StillPresent) {
-                    const replacement = currentCreasePool.find(x => x.toLowerCase() !== s2Lower);
-                    if (replacement) fixedCreaseState.slot1 = replacement;
-                } else if (!s1StillPresent && !s2StillPresent) {
-                    fixedCreaseState.slot1 = currentCreasePool[0] || "";
-                    fixedCreaseState.slot2 = currentCreasePool[1] || "";
+                if (fixedCreaseState.slot1 && !poolLowers.includes(s1Lower)) {
+                    const candidate = currentCreasePool.find(x => x.toLowerCase() !== s2Lower);
+                    fixedCreaseState.slot1 = candidate || "";
+                }
+                if (fixedCreaseState.slot2 && !poolLowers.includes(s2Lower)) {
+                    const currentS1Lower = fixedCreaseState.slot1 ? fixedCreaseState.slot1.toLowerCase() : "";
+                    const candidate = currentCreasePool.find(x => x.toLowerCase() !== currentS1Lower);
+                    fixedCreaseState.slot2 = candidate || "";
                 }
             }
 
-            // ফাঁকা স্লটে নতুন ব্যাটার বসানো
             for (const cand of currentCreasePool) {
                 const candLower = cand.toLowerCase();
                 const inSlot1 = fixedCreaseState.slot1 && fixedCreaseState.slot1.toLowerCase() === candLower;

@@ -633,6 +633,13 @@
     let lastStoredBowler = "";
     let previousOverBalls = "";
 
+    // স্থির ২টি ব্যাটার স্লট (striker বদলালে নাম নড়বে না, শুধু হাইলাইট ও * যাবে)
+    const fixedCreaseState = {
+        contextKey: "",
+        slot1: "",
+        slot2: ""
+    };
+
     function cleanName(val) {
         return (val && typeof val === 'string') ? val.trim() : "";
     }
@@ -825,7 +832,7 @@
         return outLower;
     }
 
-    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName) {
+    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, contextKey = "") {
         const outLower = collectOutLowerSet(data, innNode, batStats);
 
         const rawS1 = cleanName((innNode && innNode.Striker) || (data && data.Striker));
@@ -840,33 +847,73 @@
             ? innNode.ActiveBatters
             : ((data && Array.isArray(data.ActiveBatters)) ? data.ActiveBatters : []);
 
-        const creaseNames = [];
-        const addIfValid = (name) => {
+        const currentCreasePool = [];
+        const addPoolName = (name) => {
             const t = cleanName(name);
             if (!t) return;
             if (outLower.has(t.toLowerCase())) return;
-            if (!creaseNames.some(x => x.toLowerCase() === t.toLowerCase())) {
-                creaseNames.push(t);
+            if (!currentCreasePool.some(x => x.toLowerCase() === t.toLowerCase())) {
+                currentCreasePool.push(t);
             }
         };
 
-        activeArr.forEach(addIfValid);
-        addIfValid(rawS1);
-        addIfValid(rawS2);
-
-        if (creaseNames.length < 2 && batStats && typeof batStats === 'object') {
-            Object.entries(batStats).forEach(([k, v]) => {
-                if (creaseNames.length >= 2) return;
-                const t = cleanName((v && v.name) || k);
-                if (!t || outLower.has(t.toLowerCase())) return;
-                if (v && typeof v === 'object' && (v.ActiveBatting === true || v.isOnCrease === true || (!isInningsFinished && hasPlayerParticipated(v)))) {
-                    addIfValid(t);
-                }
-            });
+        if (rawS1 && rawS2) {
+            addPoolName(rawS1);
+            addPoolName(rawS2);
+        } else {
+            activeArr.forEach(addPoolName);
+            addPoolName(rawS1);
+            addPoolName(rawS2);
         }
 
-        let p1 = creaseNames[0] || (rawS1 && !outLower.has(rawS1.toLowerCase()) ? rawS1 : "");
-        let p2 = creaseNames[1] || (rawS2 && !outLower.has(rawS2.toLowerCase()) && rawS2.toLowerCase() !== p1.toLowerCase() ? rawS2 : "");
+        if (currentCreasePool.length < 2 && batStats && typeof batStats === 'object') {
+            const sortedEntries = Object.entries(batStats).sort((a, b) => {
+                const ordA = (a[1] && a[1].battingOrder !== undefined) ? Number(a[1].battingOrder) : 999;
+                const ordB = (b[1] && b[1].battingOrder !== undefined) ? Number(b[1].battingOrder) : 999;
+                return ordA - ordB;
+            });
+            for (const [k, v] of sortedEntries) {
+                if (currentCreasePool.length >= 2) break;
+                const t = cleanName((v && v.name) || k);
+                if (!t || outLower.has(t.toLowerCase())) continue;
+                if (v && typeof v === 'object' && (v.ActiveBatting === true || v.isOnCrease === true || (!isInningsFinished && hasPlayerParticipated(v)))) {
+                    addPoolName(t);
+                }
+            }
+        }
+
+        if (contextKey) {
+            if (fixedCreaseState.contextKey !== contextKey) {
+                fixedCreaseState.contextKey = contextKey;
+                fixedCreaseState.slot1 = "";
+                fixedCreaseState.slot2 = "";
+            }
+
+            if (fixedCreaseState.slot1 && outLower.has(fixedCreaseState.slot1.toLowerCase())) {
+                fixedCreaseState.slot1 = "";
+            }
+            if (fixedCreaseState.slot2 && outLower.has(fixedCreaseState.slot2.toLowerCase())) {
+                fixedCreaseState.slot2 = "";
+            }
+
+            for (const cand of currentCreasePool) {
+                const candLower = cand.toLowerCase();
+                const inSlot1 = fixedCreaseState.slot1 && fixedCreaseState.slot1.toLowerCase() === candLower;
+                const inSlot2 = fixedCreaseState.slot2 && fixedCreaseState.slot2.toLowerCase() === candLower;
+                if (inSlot1 || inSlot2) continue;
+
+                if (!fixedCreaseState.slot1) {
+                    fixedCreaseState.slot1 = cand;
+                } else if (!fixedCreaseState.slot2) {
+                    fixedCreaseState.slot2 = cand;
+                }
+            }
+        }
+
+        let p1 = (contextKey && fixedCreaseState.slot1) ? fixedCreaseState.slot1 : (currentCreasePool[0] || "");
+        let p2 = (contextKey && fixedCreaseState.slot2 && fixedCreaseState.slot2.toLowerCase() !== p1.toLowerCase())
+            ? fixedCreaseState.slot2
+            : (currentCreasePool.find(n => n.toLowerCase() !== p1.toLowerCase()) || "");
 
         if (!p1 && p2) {
             p1 = p2;
@@ -1401,8 +1448,9 @@
         let batStats = (currentInnNode && currentInnNode.BatsmanStats) || activeData.BatsmanStats || {};
         const explicitNotOutName = cleanName((currentInnNode && currentInnNode.NotOutBatter) || activeData.NotOutBatter);
         const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
+        const liveContextKey = `${showSuperOverNow ? `so_${soInfo.round}` : 'main'}|inn_${displayInningsNum}|${batTeam.toLowerCase()}`;
 
-        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName);
+        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName, liveContextKey);
 
         const findBatStatObj = (nameToFind) => {
             if (!nameToFind || !batStats || typeof batStats !== 'object') return null;
@@ -1682,7 +1730,7 @@
         }
 
         const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
-        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName);
+        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, "");
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';

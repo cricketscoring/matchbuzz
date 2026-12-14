@@ -828,32 +828,6 @@
         return false;
     }
 
-    function collectOutLowerSet(data, innNode, batStats) {
-        const outLower = new Set();
-
-        const addOutName = (val) => {
-            normalizeStringList(val).forEach(t => {
-                if (t) outLower.add(t.toLowerCase());
-            });
-        };
-
-        addOutName(innNode && innNode.OutBatters);
-        addOutName(innNode && innNode.Outs);
-        addOutName(data && data.OutBatters);
-        addOutName(data && data.Outs);
-
-        if (batStats && typeof batStats === 'object') {
-            Object.entries(batStats).forEach(([k, v]) => {
-                if (isPlayerOut(v)) {
-                    const t = cleanName((v && v.name) || k);
-                    if (t) outLower.add(t.toLowerCase());
-                }
-            });
-        }
-
-        return outLower;
-    }
-
     function parseBoolFlag(val) {
         if (val === true || val === 1 || val === "1") return true;
         if (val === false || val === 0 || val === "0") return false;
@@ -865,69 +839,50 @@
         return Boolean(val);
     }
 
-    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, contextKey = "") {
-        const outLower = collectOutLowerSet(data, innNode, batStats);
-
-        const slotBatter1 = cleanName(
-            (innNode && (innNode.S1 || innNode.Slot1 || innNode.Player1 || innNode.Batter1)) ||
-            (data && (data.S1 || data.Slot1 || data.Player1 || data.Batter1))
-        );
-        const slotBatter2 = cleanName(
-            (innNode && (innNode.S2 || innNode.Slot2 || innNode.Player2 || innNode.Batter2)) ||
-            (data && (data.S2 || data.Slot2 || data.Player2 || data.Batter2))
-        );
-
-        let hasExplicitS1Flag = false;
-        let isS1Flag = true;
-        const s1FlagCandidates = [
-            innNode && innNode.IsS1Striker,
-            innNode && innNode.IsStrikerS1,
-            data && data.IsS1Striker,
-            data && data.IsStrikerS1
-        ];
-        for (const cand of s1FlagCandidates) {
-            if (cand !== undefined && cand !== null && cand !== "") {
-                hasExplicitS1Flag = true;
-                isS1Flag = parseBoolFlag(cand);
-                break;
-            }
-        }
-
-        let p1 = (slotBatter1 && !isPlaceholderBatterName(slotBatter1) && !outLower.has(slotBatter1.toLowerCase())) ? slotBatter1 : "";
-        let p2 = (slotBatter2 && !isPlaceholderBatterName(slotBatter2) && !outLower.has(slotBatter2.toLowerCase())) ? slotBatter2 : "";
-
-        if ((!p1 || !p2) && batStats && typeof batStats === 'object') {
-            for (const [k, v] of Object.entries(batStats)) {
-                const t = cleanName((v && v.name) || k);
-                if (!t || isPlaceholderBatterName(t) || outLower.has(t.toLowerCase())) continue;
-                if (v && (v.ActiveBatting === true || v.isOnCrease === true)) {
-                    if (!p1) p1 = t;
-                    else if (!p2 && t.toLowerCase() !== p1.toLowerCase()) p2 = t;
-                }
-            }
-        }
-
-        if (!p1 && p2) {
-            p1 = p2;
-            p2 = "";
-        }
-
+    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName) {
+        const activeBatters = [];
+        const notOutBatters = [];
+        const outLower = new Set();
         let strikerName = "";
-        if (hasExplicitS1Flag) {
-            strikerName = isS1Flag ? p1 : p2;
-        }
-        if (!strikerName && batStats && typeof batStats === 'object') {
+
+        if (batStats && typeof batStats === 'object') {
             for (const [k, v] of Object.entries(batStats)) {
-                const t = cleanName((v && v.name) || k);
-                if (t && !outLower.has(t.toLowerCase()) && v && (v.isStriker === true || v.IsStriker === true || v.onStrike === true || v.OnStrike === true)) {
-                    strikerName = t;
-                    break;
+                if (!v || typeof v !== 'object') continue;
+                const t = cleanName(v.name || k);
+                if (!t || isPlaceholderBatterName(t)) continue;
+
+                const isActive = parseBoolFlag(v.ActiveBatting) || parseBoolFlag(v.isOnCrease);
+                const isStrk = parseBoolFlag(v.isStriker) || parseBoolFlag(v.IsStriker);
+                const isOutFlag = parseBoolFlag(v.Out) || parseBoolFlag(v.isOut);
+
+                if (isActive) {
+                    activeBatters.push(t);
+                    if (isStrk) strikerName = t;
+                } else if (isOutFlag) {
+                    outLower.add(t.toLowerCase());
+                } else {
+                    notOutBatters.push(t);
+                    if (isStrk && !strikerName) strikerName = t;
                 }
             }
         }
-        if (!strikerName) {
-            strikerName = p1 || p2;
+
+        let p1 = activeBatters[0] || "";
+        let p2 = activeBatters[1] || "";
+
+        if (!p1 && notOutBatters.length > 0) p1 = notOutBatters[0];
+        if (!p2 && notOutBatters.length > 1) {
+            const nextNo = notOutBatters.find(n => n.toLowerCase() !== p1.toLowerCase());
+            if (nextNo) p2 = nextNo;
         }
+
+        if (strikerName && p2 && strikerName.toLowerCase() === p2.toLowerCase() && p1) {
+            const temp = p1;
+            p1 = p2;
+            p2 = temp;
+        }
+
+        if (!strikerName) strikerName = p1 || p2;
 
         const markedSet = new Set();
         const starSet = new Set();
@@ -940,8 +895,7 @@
                 starSet.add(strikerName.toLowerCase());
             }
         } else if (isAllOut) {
-            const solo = (explicitNotOutName && !isPlaceholderBatterName(explicitNotOutName) ? explicitNotOutName : "")
-                || strikerName || p1;
+            const solo = (explicitNotOutName && !isPlaceholderBatterName(explicitNotOutName) ? explicitNotOutName : "") || strikerName || p1;
             if (solo) {
                 markedSet.add(solo.toLowerCase());
                 starSet.add(solo.toLowerCase());
@@ -949,19 +903,10 @@
         } else {
             if (p1) markedSet.add(p1.toLowerCase());
             if (p2 && p2.toLowerCase() !== p1.toLowerCase()) markedSet.add(p2.toLowerCase());
-            if (strikerName) {
-                starSet.add(strikerName.toLowerCase());
-            }
+            if (strikerName) starSet.add(strikerName.toLowerCase());
         }
 
-        return {
-            p1,
-            p2,
-            strikerName,
-            markedSet,
-            starSet,
-            outLower
-        };
+        return { p1, p2, strikerName, markedSet, starSet, outLower };
     }
 
     const modal = document.getElementById('scorecardModal');
@@ -1443,9 +1388,8 @@
         let batStats = (currentInnNode && currentInnNode.BatsmanStats) || activeData.BatsmanStats || {};
         const explicitNotOutName = cleanName((currentInnNode && currentInnNode.NotOutBatter) || activeData.NotOutBatter);
         const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
-        const liveContextKey = `${showSuperOverNow ? `so_${soInfo.round}` : 'main'}|inn_${displayInningsNum}|${batTeam.toLowerCase()}`;
 
-        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName, liveContextKey);
+        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName);
 
         const findBatStatObj = (nameToFind) => {
             if (!nameToFind || !batStats || typeof batStats !== 'object') return null;
@@ -1732,7 +1676,7 @@
         }
 
         const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
-        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, "");
+        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName);
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';

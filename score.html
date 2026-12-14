@@ -642,7 +642,24 @@
 
     function isPlaceholderBatterName(name) {
         const lower = cleanName(name).toLowerCase();
-        return !lower || lower === "batter 1" || lower === "batter 2" || lower === "batsman 1" || lower === "batsman 2";
+        return !lower || lower === "batter 1" || lower === "batter 2" || lower === "batsman 1" || lower === "batsman 2" || lower === "opener 1" || lower === "opener 2";
+    }
+
+    function normalizeStringList(val) {
+        if (!val) return [];
+        if (Array.isArray(val)) {
+            return val.map(cleanName).filter(Boolean);
+        }
+        if (typeof val === 'string') {
+            return val.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        if (typeof val === 'object') {
+            return Object.keys(val)
+                .sort((a, b) => Number(a) - Number(b))
+                .map(k => cleanName(val[k]))
+                .filter(Boolean);
+        }
+        return [];
     }
 
     function getInningsNode(data, innNum) {
@@ -784,13 +801,8 @@
 
     function hasPlayerParticipated(bSt) {
         if (!bSt || typeof bSt !== 'object') return false;
-        const r = getStatNumber(bSt, ['Runs', 'runs'], 0);
-        const b = getStatNumber(bSt, ['Balls', 'balls'], 0);
-        const f4 = getStatNumber(bSt, ['Fours', 'fours'], 0);
-        const s6 = getStatNumber(bSt, ['Sixes', 'sixes'], 0);
-        const flagBatted = bSt.Batted === true || bSt.batted === true || bSt.ActiveBatting === true;
-        const flagOut = bSt.Out === true || bSt.isOut === true || bSt.out === true;
-        return (r > 0 || b > 0 || f4 > 0 || s6 > 0 || flagBatted || flagOut);
+        if (bSt.Batted === false || bSt.batted === false) return false;
+        return true;
     }
 
     function isPlayerOut(bSt) {
@@ -805,15 +817,9 @@
         const outLower = new Set();
 
         const addOutName = (val) => {
-            if (!val) return;
-            if (Array.isArray(val)) {
-                val.forEach(addOutName);
-            } else if (typeof val === 'string') {
-                val.split(',').forEach(part => {
-                    const t = part.trim();
-                    if (t) outLower.add(t.toLowerCase());
-                });
-            }
+            normalizeStringList(val).forEach(t => {
+                if (t) outLower.add(t.toLowerCase());
+            });
         };
 
         addOutName(innNode && innNode.OutBatters);
@@ -836,17 +842,27 @@
     function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, contextKey = "") {
         const outLower = collectOutLowerSet(data, innNode, batStats);
 
-        const rawS1 = cleanName((innNode && innNode.Striker) || (data && data.Striker));
-        const rawS2 = cleanName((innNode && innNode.NonStriker) || (data && data.NonStriker));
-        const explicitStr = cleanName((innNode && (innNode.CurrentStriker || innNode.StrikerName)) || (data && (data.CurrentStriker || data.StrikerName)));
+        const rawS1 = cleanName(
+            (innNode && (innNode.Striker || innNode.Slot1 || innNode.Player1 || innNode.Batter1)) ||
+            (data && (data.Striker || data.Slot1 || data.Player1 || data.Batter1))
+        );
+        const rawS2 = cleanName(
+            (innNode && (innNode.NonStriker || innNode.Slot2 || innNode.Player2 || innNode.Batter2)) ||
+            (data && (data.NonStriker || data.Slot2 || data.Player2 || data.Batter2))
+        );
+        const explicitStr = cleanName(
+            (innNode && (innNode.CurrentStriker || innNode.StrikerName)) ||
+            (data && (data.CurrentStriker || data.StrikerName))
+        );
 
         const isS1Flag = (innNode && innNode.IsStrikerS1 !== undefined)
             ? Boolean(innNode.IsStrikerS1)
             : ((data && data.IsStrikerS1 !== undefined) ? Boolean(data.IsStrikerS1) : true);
 
-        const activeArr = (innNode && Array.isArray(innNode.ActiveBatters))
-            ? innNode.ActiveBatters
-            : ((data && Array.isArray(data.ActiveBatters)) ? data.ActiveBatters : []);
+        const activeArr = [
+            ...normalizeStringList(innNode && innNode.ActiveBatters),
+            ...normalizeStringList(data && data.ActiveBatters)
+        ];
 
         const currentCreasePool = [];
         const addPoolName = (name) => {
@@ -858,8 +874,11 @@
             }
         };
 
-        // প্রথমে BatsmanStats থেকে সক্রিয় (ActiveBatting / isOnCrease) এবং Out নয় এমন ব্যাটারদের যুক্ত করা
-        if (batStats && typeof batStats === 'object') {
+        if (rawS1) addPoolName(rawS1);
+        if (rawS2) addPoolName(rawS2);
+        activeArr.forEach(addPoolName);
+
+        if (currentCreasePool.length < 2 && batStats && typeof batStats === 'object') {
             const sortedEntries = Object.entries(batStats).sort((a, b) => {
                 const ordA = (a[1] && a[1].battingOrder !== undefined) ? Number(a[1].battingOrder) : 999;
                 const ordB = (b[1] && b[1].battingOrder !== undefined) ? Number(b[1].battingOrder) : 999;
@@ -873,15 +892,6 @@
                     addPoolName(t);
                 }
             }
-        }
-
-        if (rawS1 && rawS2) {
-            addPoolName(rawS1);
-            addPoolName(rawS2);
-        } else {
-            activeArr.forEach(addPoolName);
-            addPoolName(rawS1);
-            addPoolName(rawS2);
         }
 
         if (currentCreasePool.length < 2 && batStats && typeof batStats === 'object') {
@@ -921,7 +931,6 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            // লাইভ Rename হলে সাথে সাথে স্লটের নাম বদলে যাওয়া নিশ্চিত করা
             if (currentCreasePool.length > 0) {
                 const poolLowers = currentCreasePool.map(x => x.toLowerCase());
                 const s1Lower = fixedCreaseState.slot1 ? fixedCreaseState.slot1.toLowerCase() : "";

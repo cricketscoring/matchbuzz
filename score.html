@@ -365,6 +365,7 @@
             color: #fef08a;
             font-weight: bold;
         }
+        .sc-dismissal-sub { display: block; font-size: 14px; color: #94a3b8; font-weight: normal; margin-top: 2px; }
         .sc-table-header { font-weight: bold; color: #fde047; border-bottom: 2px solid #64748b; font-size: 24px !important; }
     </style>
 </head>
@@ -470,11 +471,11 @@
             <div style="color: #fde047; font-size: 26px; font-weight: bold; margin-bottom: 8px;">Batting Scorecard</div>
             <div class="sc-table-card">
                 <div class="sc-table-row sc-table-header">
-                    <div style="flex: 2; text-align: left;">Batsman</div>
-                    <div style="flex: 0.8; text-align: center;">R</div>
-                    <div style="flex: 0.8; text-align: center;">B</div>
-                    <div style="flex: 0.8; text-align: center;">4s</div>
-                    <div style="flex: 0.8; text-align: center;">6s</div>
+                    <div style="flex: 2.2; text-align: left;">Batsman</div>
+                    <div style="flex: 0.7; text-align: center;">R</div>
+                    <div style="flex: 0.7; text-align: center;">B</div>
+                    <div style="flex: 0.7; text-align: center;">4s</div>
+                    <div style="flex: 0.7; text-align: center;">6s</div>
                 </div>
                 <div id="scBattingRows"></div>
             </div>
@@ -617,6 +618,7 @@
     }
 
     let globalMatchData = null;
+    let globalStructuredMatchData = null;
     let globalTourData = null;
     let selectedModalInnings = 1;
     let selectedModalMode = 'main';
@@ -639,21 +641,38 @@
         return !lower || lower === "batter 1" || lower === "batter 2" || lower === "batsman 1" || lower === "batsman 2" || lower === "opener 1" || lower === "opener 2";
     }
 
-    function normalizeStringList(val) {
-        if (!val) return [];
-        if (Array.isArray(val)) {
-            return val.map(cleanName).filter(Boolean);
+    function resolveStageTagFromMatchIndex(mIdxRaw, stName) {
+        const mIdx = parseInt(mIdxRaw, 10) || 0;
+        if (mIdx >= 300) return "F";
+        if (mIdx >= 200) return "SF";
+        if (mIdx >= 100) return "QF";
+        const s = cleanName(stName).toUpperCase();
+        if (s.includes("FINAL") && !s.includes("SEMI") && !s.includes("QUARTER")) return "F";
+        if (s.includes("SEMI")) return "SF";
+        if (s.includes("QUARTER")) return "QF";
+        return "R16";
+    }
+
+    function getMergedMatchData(legacyData, structuredData) {
+        const base = (legacyData && typeof legacyData === 'object') ? { ...legacyData } : {};
+        if (!structuredData || typeof structuredData !== 'object') return base;
+
+        if (structuredData.innings && typeof structuredData.innings === 'object') {
+            base.innings = structuredData.innings;
         }
-        if (typeof val === 'string') {
-            return val.split(',').map(s => s.trim()).filter(Boolean);
+        if (structuredData.live && typeof structuredData.live === 'object') {
+            base.live = structuredData.live;
         }
-        if (typeof val === 'object') {
-            return Object.keys(val)
-                .sort((a, b) => Number(a) - Number(b))
-                .map(k => cleanName(val[k]))
-                .filter(Boolean);
+        if (structuredData.info && typeof structuredData.info === 'object') {
+            if (!base.Team1 && structuredData.info.teamA) base.Team1 = structuredData.info.teamA;
+            if (!base.Team2 && structuredData.info.teamB) base.Team2 = structuredData.info.teamB;
+            if (!base.MaxOvers && structuredData.info.oversLimit) base.MaxOvers = structuredData.info.oversLimit;
         }
-        return [];
+        if (structuredData.result && typeof structuredData.result === 'object') {
+            if (!base.ResultMsg && structuredData.result.resultText) base.ResultMsg = structuredData.result.resultText;
+            if (!base.Winner && structuredData.result.winner) base.Winner = structuredData.result.winner;
+        }
+        return base;
     }
 
     function resolveMaxOvers(matchData, tourData, isSuperOver) {
@@ -664,6 +683,7 @@
             matchData && matchData.oversLimit,
             matchData && matchData.overs,
             matchData && matchData.Overs_Limit,
+            matchData && matchData.info && matchData.info.oversLimit,
             tourData && tourData.T_Overs,
             tourData && tourData.Overs,
             tourData && tourData.MaxOvers,
@@ -692,18 +712,67 @@
         return null;
     }
 
+    function extractInningsMetrics(data, innNum) {
+        const node = getInningsNode(data, innNum);
+        const summary = (node && node.summary && typeof node.summary === 'object') ? node.summary : {};
+        const isCurrentInn = Number((data && data.live && data.live.currentInnings) || (data && data.Innings) || 1) === innNum;
+
+        const runs = (summary.totalRuns !== undefined) ? Number(summary.totalRuns)
+            : (node && node.Runs !== undefined) ? Number(node.Runs)
+            : (innNum === 1 && data && data.I1_Runs !== undefined) ? Number(data.I1_Runs)
+            : (isCurrentInn && data && data.Runs !== undefined) ? Number(data.Runs) : 0;
+
+        const wickets = (summary.totalWickets !== undefined) ? Number(summary.totalWickets)
+            : (node && node.Wickets !== undefined) ? Number(node.Wickets)
+            : (innNum === 1 && data && data.I1_Wickets !== undefined) ? Number(data.I1_Wickets)
+            : (isCurrentInn && data && data.Wickets !== undefined) ? Number(data.Wickets) : 0;
+
+        let overs = 0;
+        let balls = 0;
+        if (summary.legalBalls !== undefined) {
+            const lb = Number(summary.legalBalls) || 0;
+            overs = Math.floor(lb / 6);
+            balls = lb % 6;
+        } else if (node && node.Overs !== undefined) {
+            overs = Number(node.Overs) || 0;
+            balls = Number(node.Balls || 0) || 0;
+        } else if (innNum === 1 && data && data.I1_Overs !== undefined) {
+            overs = Number(data.I1_Overs) || 0;
+            balls = Number(data.I1_Balls || 0) || 0;
+        } else if (isCurrentInn && data) {
+            overs = Number(data.Overs || 0) || 0;
+            balls = Number(data.Balls || 0) || 0;
+        }
+
+        const batTeam = cleanName((node && (node.battingTeam || node.BatTeam))
+            || (innNum === 1 && data && data.I1_BatTeam)
+            || (isCurrentInn && data && data.BatTeam));
+
+        const bowlTeam = cleanName((node && (node.bowlingTeam || node.BowlTeam))
+            || (innNum === 1 && data && data.I1_BowlTeam)
+            || (isCurrentInn && data && data.BowlTeam));
+
+        const isCompleted = Boolean(summary.isCompleted || (node && node.IsEnded) || (innNum === 1 && data && data.I1Ended));
+        const isAllOut = Boolean(summary.isAllOut || (node && node.IsAllOut) || (innNum === 1 && data && data.I1_IsAllOut) || (isCurrentInn && data && data.IsAllOut));
+
+        return { node, summary, runs, wickets, overs, balls, batTeam, bowlTeam, isCompleted, isAllOut };
+    }
+
     function hasSecondInningsStarted(data, isSuperOver) {
         if (!data) return false;
-        const inn = Number(data.Innings || 1);
+        const liveInn = Number((data.live && data.live.currentInnings) || data.Innings || 1);
         const i1Ended = Boolean(data.I1Ended || false);
-        if (i1Ended) return false;
+        if (i1Ended && liveInn < 2) return false;
+
         const inn2Node = getInningsNode(data, 2);
-        if (inn >= 2 || inn2Node) {
-            const targetObj = inn2Node || data;
-            const hasI2BatStats = targetObj.BatsmanStats && typeof targetObj.BatsmanStats === 'object' && Object.keys(targetObj.BatsmanStats).length > 0;
-            const hasI2BowlStats = targetObj.BowlerStats && typeof targetObj.BowlerStats === 'object' && Object.keys(targetObj.BowlerStats).length > 0;
-            const hasI2Activity = Number(targetObj.Runs || 0) > 0 || Number(targetObj.Wickets || 0) > 0 || Number(targetObj.Overs || 0) > 0 || Number(targetObj.Balls || 0) > 0 || Boolean(targetObj.OverBalls) || hasI2BatStats || hasI2BowlStats || inn >= 2;
-            return hasI2Activity;
+        if (liveInn >= 2 || inn2Node) {
+            const m2 = extractInningsMetrics(data, 2);
+            const hasStructuredBat = inn2Node && inn2Node.batting && typeof inn2Node.batting === 'object' && Object.keys(inn2Node.batting).length > 0;
+            const hasLegacyBat = inn2Node && inn2Node.BatsmanStats && typeof inn2Node.BatsmanStats === 'object' && Object.keys(inn2Node.BatsmanStats).length > 0;
+            const hasStructuredBowl = inn2Node && inn2Node.bowling && typeof inn2Node.bowling === 'object' && Object.keys(inn2Node.bowling).length > 0;
+            const hasLegacyBowl = inn2Node && inn2Node.BowlerStats && typeof inn2Node.BowlerStats === 'object' && Object.keys(inn2Node.BowlerStats).length > 0;
+
+            return liveInn >= 2 || m2.runs > 0 || m2.wickets > 0 || m2.overs > 0 || m2.balls > 0 || hasStructuredBat || hasLegacyBat || hasStructuredBowl || hasLegacyBowl;
         }
         return false;
     }
@@ -738,33 +807,26 @@
         if (!matchData) return "";
         const t1 = cleanName(matchData.Team1) || defaultT1 || "Team A";
         const t2 = cleanName(matchData.Team2) || defaultT2 || "Team B";
-        const inn1Node = getInningsNode(matchData, 1);
         const inn2Started = hasSecondInningsStarted(matchData, false);
+        const m1 = extractInningsMetrics(matchData, 1);
+        const m2 = extractInningsMetrics(matchData, 2);
 
-        const i1Team = cleanName(inn1Node && inn1Node.BatTeam) || cleanName(matchData.I1_BatTeam) || (!inn2Started ? cleanName(matchData.BatTeam) : "") || t1;
-        const i1Runs = (inn1Node && inn1Node.Runs !== undefined) ? Number(inn1Node.Runs) : (matchData.I1_Runs !== undefined ? Number(matchData.I1_Runs) : (!inn2Started ? Number(matchData.Runs || 0) : 0));
-        const i1Wickets = (inn1Node && inn1Node.Wickets !== undefined) ? Number(inn1Node.Wickets) : (matchData.I1_Wickets !== undefined ? Number(matchData.I1_Wickets) : (!inn2Started ? Number(matchData.Wickets || 0) : 0));
-        const i1Overs = (inn1Node && inn1Node.Overs !== undefined) ? Number(inn1Node.Overs) : (matchData.I1_Overs !== undefined ? Number(matchData.I1_Overs) : (!inn2Started ? Number(matchData.Overs || 0) : 0));
-        const i1Balls = (inn1Node && inn1Node.Balls !== undefined) ? Number(inn1Node.Balls) : (matchData.I1_Balls !== undefined ? Number(matchData.I1_Balls) : (!inn2Started ? Number(matchData.Balls || 0) : 0));
+        const i1Team = m1.batTeam || (!inn2Started ? cleanName(matchData.BatTeam) : "") || t1;
+        const i2Team = m2.batTeam || cleanName(matchData.BatTeam) || (i1Team.toLowerCase() === t1.toLowerCase() ? t2 : t1);
 
-        const i2Team = cleanName(matchData.BatTeam) || (i1Team.toLowerCase() === t1.toLowerCase() ? t2 : t1);
-        const i2Runs = inn2Started ? Number(matchData.Runs || 0) : 0;
-        const i2Wickets = inn2Started ? Number(matchData.Wickets || 0) : 0;
-        const i2Overs = inn2Started ? Number(matchData.Overs || 0) : 0;
-        const i2Balls = inn2Started ? Number(matchData.Balls || 0) : 0;
-
-        return `${i1Team}: ${i1Runs}/${i1Wickets} (${i1Overs}.${i1Balls})\n${i2Team}: ${i2Runs}/${i2Wickets} (${i2Overs}.${i2Balls})`;
+        return `${i1Team}: ${m1.runs}/${m1.wickets} (${m1.overs}.${m1.balls})\n${i2Team}: ${inn2Started ? m2.runs : 0}/${inn2Started ? m2.wickets : 0} (${inn2Started ? m2.overs : 0}.${inn2Started ? m2.balls : 0})`;
     }
 
     function getVerifiedResultMessage(data, isOverNow, isSoMode) {
         if (!data || !isOverNow) return "";
-        const rawMsg = cleanName((data.ResultMsg || data.MatchResult) || (!isSoMode && globalMatchData ? globalMatchData.Winner : ""));
+        const rawMsg = cleanName((data.ResultMsg || data.MatchResult || (data.result && data.result.resultText)) || (!isSoMode && globalMatchData ? globalMatchData.Winner : ""));
         if (!rawMsg) return "";
 
         const lower = rawMsg.toLowerCase();
         const inn2Started = hasSecondInningsStarted(data, isSoMode);
-        const runs = Number(data.Runs || 0);
-        const target = Number(data.Target || data.TargetRuns || 0);
+        const m2 = extractInningsMetrics(data, 2);
+        const runs = inn2Started ? m2.runs : Number(data.Runs || 0);
+        const target = Number((data.live && data.live.target) || data.Target || data.TargetRuns || 0);
 
         if (inn2Started && target > 0) {
             if (runs >= target && lower.includes("won by") && lower.includes("run")) {
@@ -817,12 +879,14 @@
     function hasPlayerParticipated(bSt) {
         if (!bSt || typeof bSt !== 'object') return false;
         if (bSt.Batted === false || bSt.batted === false) return false;
+        if (String(bSt.status || "").toLowerCase() === "yet_to_bat") return false;
         return true;
     }
 
     function isPlayerOut(bSt) {
         if (bSt && typeof bSt === 'object') {
             if (bSt.Out === true || bSt.isOut === true || bSt.out === true) return true;
+            if (String(bSt.status || "").toLowerCase() === "out") return true;
             if (bSt.Out === false || bSt.isOut === false || bSt.out === false) return false;
         }
         return false;
@@ -839,11 +903,79 @@
         return Boolean(val);
     }
 
-    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName) {
+    function getCombinedBatStats(data, innNode, isCurrentInnings, innNum) {
+        const merged = {};
+        const addMap = (srcMap) => {
+            if (!srcMap || typeof srcMap !== 'object') return;
+            for (const [k, v] of Object.entries(srcMap)) {
+                if (!v || typeof v !== 'object') continue;
+                const pName = cleanName(v.name || k);
+                if (!pName || isPlaceholderBatterName(pName)) continue;
+                const normKey = pName.toLowerCase();
+                merged[normKey] = { ...(merged[normKey] || {}), ...v, name: pName };
+            }
+        };
+
+        if (innNode && innNode.batting) addMap(innNode.batting);
+        if (innNode && innNode.BatsmanStats) addMap(innNode.BatsmanStats);
+        if (innNum === 1 && data && data.I1_BatsmanStats) addMap(data.I1_BatsmanStats);
+        if (isCurrentInnings && data && data.BatsmanStats) addMap(data.BatsmanStats);
+
+        return merged;
+    }
+
+    function getCombinedBowlStats(data, innNode, isCurrentInnings, innNum) {
+        const merged = {};
+        const addMap = (srcMap) => {
+            if (!srcMap || typeof srcMap !== 'object') return;
+            for (const [k, v] of Object.entries(srcMap)) {
+                if (!v || typeof v !== 'object') continue;
+                const bName = cleanName(v.name || k);
+                if (!bName) continue;
+                const normKey = bName.toLowerCase();
+                merged[normKey] = { ...(merged[normKey] || {}), ...v, name: bName };
+            }
+        };
+
+        if (innNode && innNode.bowling) addMap(innNode.bowling);
+        if (innNode && innNode.BowlerStats) addMap(innNode.BowlerStats);
+        if (innNum === 1 && data && data.I1_BowlerStats) addMap(data.I1_BowlerStats);
+        if (isCurrentInnings && data && data.BowlerStats) addMap(data.BowlerStats);
+
+        return merged;
+    }
+
+    function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, useLiveRoot) {
         const activeBatters = [];
         const notOutBatters = [];
         const outLower = new Set();
         let strikerName = "";
+        let nonStrikerName = "";
+
+        if (useLiveRoot && data) {
+            if (data.live && typeof data.live === 'object') {
+                if (data.live.striker && cleanName(data.live.striker.name)) {
+                    strikerName = cleanName(data.live.striker.name);
+                }
+                if (data.live.nonStriker && cleanName(data.live.nonStriker.name)) {
+                    nonStrikerName = cleanName(data.live.nonStriker.name);
+                }
+            }
+
+            const s1 = cleanName(data.S1);
+            const s2 = cleanName(data.S2);
+            const hasIsS1Flag = data.IsS1Striker !== undefined && data.IsS1Striker !== null;
+            const isS1Strk = parseBoolFlag(data.IsS1Striker);
+
+            if (!strikerName && hasIsS1Flag) {
+                strikerName = isS1Strk ? s1 : s2;
+            }
+            if (!nonStrikerName && hasIsS1Flag) {
+                nonStrikerName = isS1Strk ? s2 : s1;
+            }
+            if (!strikerName && s1 && !isPlaceholderBatterName(s1)) strikerName = s1;
+            if (!nonStrikerName && s2 && !isPlaceholderBatterName(s2)) nonStrikerName = s2;
+        }
 
         if (batStats && typeof batStats === 'object') {
             for (const [k, v] of Object.entries(batStats)) {
@@ -853,13 +985,13 @@
 
                 const isActive = parseBoolFlag(v.ActiveBatting) || parseBoolFlag(v.isOnCrease);
                 const isStrk = parseBoolFlag(v.isStriker) || parseBoolFlag(v.IsStriker);
-                const isOutFlag = parseBoolFlag(v.Out) || parseBoolFlag(v.isOut);
+                const isOutFlag = parseBoolFlag(v.Out) || parseBoolFlag(v.isOut) || String(v.status || "").toLowerCase() === "out";
 
-                if (isActive) {
-                    activeBatters.push(t);
-                    if (isStrk) strikerName = t;
-                } else if (isOutFlag) {
+                if (isOutFlag) {
                     outLower.add(t.toLowerCase());
+                } else if (isActive) {
+                    activeBatters.push(t);
+                    if (isStrk && !strikerName) strikerName = t;
                 } else {
                     notOutBatters.push(t);
                     if (isStrk && !strikerName) strikerName = t;
@@ -867,16 +999,20 @@
             }
         }
 
-        let p1 = activeBatters[0] || "";
-        let p2 = activeBatters[1] || "";
+        let p1 = strikerName || activeBatters[0] || notOutBatters[0] || "";
+        let p2 = nonStrikerName || "";
 
-        if (!p1 && notOutBatters.length > 0) p1 = notOutBatters[0];
-        if (!p2 && notOutBatters.length > 1) {
-            const nextNo = notOutBatters.find(n => n.toLowerCase() !== p1.toLowerCase());
-            if (nextNo) p2 = nextNo;
+        if (!p2 || (p1 && p2.toLowerCase() === p1.toLowerCase())) {
+            const nextAct = activeBatters.find(n => !p1 || n.toLowerCase() !== p1.toLowerCase());
+            if (nextAct) {
+                p2 = nextAct;
+            } else {
+                const nextNo = notOutBatters.find(n => !p1 || n.toLowerCase() !== p1.toLowerCase());
+                if (nextNo) p2 = nextNo;
+            }
         }
 
-        if (strikerName && p2 && strikerName.toLowerCase() === p2.toLowerCase() && p1) {
+        if (strikerName && p2 && strikerName.toLowerCase() === p2.toLowerCase() && p1 && p1.toLowerCase() !== strikerName.toLowerCase()) {
             const temp = p1;
             p1 = p2;
             p2 = temp;
@@ -1114,6 +1250,15 @@
         });
     }
 
+    function syncAndRenderTournamentMatch() {
+        const legacyMatch = (globalTourData && globalTourData.Matches && globalTourData.Matches[`Match_${matchIndex}`]) || {};
+        globalMatchData = getMergedMatchData(legacyMatch, globalStructuredMatchData);
+        updateScoreboardUI(globalMatchData, globalTourData);
+        if (isScorecardOpen()) {
+            renderModalScorecard();
+        }
+    }
+
     if (singleId) {
         const singleRef = ref(db, `MatchBuzz/SingleMatches/${singleId}`);
         onValue(singleRef, (snapshot) => {
@@ -1141,17 +1286,17 @@
                 let tName = data.T_Name || tourKey;
                 document.getElementById('tourName').innerText = tName.toUpperCase();
                 document.getElementById('scTourName').innerText = tName.toUpperCase();
-
-                let matchData = (data.Matches && data.Matches[`Match_${matchIndex}`]) || {};
-                globalMatchData = matchData;
-                updateScoreboardUI(matchData, data);
-
-                if (isScorecardOpen()) {
-                    renderModalScorecard();
-                }
+                syncAndRenderTournamentMatch();
             } else {
                 updateScoreboardUI({}, null);
             }
+        });
+
+        const stageTag = resolveStageTagFromMatchIndex(matchIndex, stageName);
+        const structuredRef = ref(db, `tournaments/${tourKey}/matches/Match_${stageTag}_${matchIndex}`);
+        onValue(structuredRef, (snapshot) => {
+            globalStructuredMatchData = snapshot.exists() ? snapshot.val() : null;
+            syncAndRenderTournamentMatch();
         });
     }
 
@@ -1215,21 +1360,20 @@
 
         let inn2Started = hasSecondInningsStarted(activeData, showSuperOverNow);
         const currentInnNum = inn2Started ? 2 : 1;
-        const currentInnNode = getInningsNode(activeData, currentInnNum);
+        const currMetrics = extractInningsMetrics(activeData, currentInnNum);
+        const currentInnNode = currMetrics.node;
 
-        let runs = Number((currentInnNode && currentInnNode.Runs !== undefined) ? currentInnNode.Runs : (activeData.Runs || 0));
-        let wickets = Number((currentInnNode && currentInnNode.Wickets !== undefined) ? currentInnNode.Wickets : (activeData.Wickets || 0));
-        let balls = Number((currentInnNode && currentInnNode.Balls !== undefined) ? currentInnNode.Balls : (activeData.Balls || 0));
-        let overs = Number((currentInnNode && currentInnNode.Overs !== undefined) ? currentInnNode.Overs : (activeData.Overs || 0));
+        let runs = currMetrics.runs;
+        let wickets = currMetrics.wickets;
+        let balls = currMetrics.balls;
+        let overs = currMetrics.overs;
         let maxOvers = resolveMaxOvers(matchData, tourData, showSuperOverNow);
-        let target = Number(activeData.Target || activeData.TargetRuns || 0);
+        let target = Number((activeData.live && activeData.live.target) || activeData.Target || activeData.TargetRuns || 0);
 
         let i1EndedFlag = Boolean(activeData.I1Ended || false);
-        let isOver = Boolean(activeData.IsOver || activeData.IsGameOver || false);
+        let isOver = Boolean(activeData.IsOver || activeData.IsGameOver || (activeData.live && activeData.live.isMatchOver) || false);
 
-        let batTeam = inn2Started
-            ? (cleanName(currentInnNode && currentInnNode.BatTeam) || cleanName(activeData.BatTeam) || team2)
-            : (cleanName(currentInnNode && currentInnNode.BatTeam) || cleanName(activeData.I1_BatTeam) || cleanName(activeData.BatTeam) || team1);
+        let batTeam = currMetrics.batTeam || (inn2Started ? (cleanName(activeData.BatTeam) || team2) : (cleanName(activeData.I1_BatTeam) || cleanName(activeData.BatTeam) || team1));
         let bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
         document.getElementById('batTeamName').innerText = batTeam.toUpperCase();
@@ -1259,11 +1403,12 @@
 
         let maxWicketsAllowed = Number(activeData.MaxWickets || (showSuperOverNow ? 2 : 10));
         if (maxWicketsAllowed < 1) maxWicketsAllowed = showSuperOverNow ? 2 : 10;
-        let isAllOut = Boolean((currentInnNode && currentInnNode.IsAllOut) || activeData.IsAllOut) || (wickets >= maxWicketsAllowed);
-        let isInnings1Break = !isOver && !inn2Started && (i1EndedFlag || ballsBowled >= totalBallsAllowed || isAllOut);
+        let isAllOut = currMetrics.isAllOut || (wickets >= maxWicketsAllowed);
+        let isInnings1Break = !isOver && !inn2Started && (i1EndedFlag || currMetrics.isCompleted || ballsBowled >= totalBallsAllowed || isAllOut);
 
         let isInnings2Ended = inn2Started && (
             isOver ||
+            currMetrics.isCompleted ||
             ballsRemaining <= 0 ||
             isAllOut ||
             (target > 0 && runs >= target)
@@ -1284,7 +1429,7 @@
             }
         } else {
             mainMatchRefEl.style.display = 'none';
-            const mainI1Runs = Number(matchData.I1_Runs !== undefined ? matchData.I1_Runs : 0);
+            const mainI1Runs = extractInningsMetrics(matchData, 1).runs;
             const mainRuns = Number(matchData.Runs || 0);
             const mainResult = String(matchData.ResultMsg || matchData.Winner || "");
             const isMainTied = Boolean(matchData.IsOver) && (
@@ -1363,10 +1508,12 @@
             reqBar.style.display = 'none';
         }
 
-        let bowler = cleanName((currentInnNode && currentInnNode.Bowler) || activeData.Bowler) || "Bowler Name";
-        let overBallsStr = (currentInnNode && currentInnNode.OverBalls !== undefined)
-            ? String(currentInnNode.OverBalls || "")
-            : String(activeData.OverBalls || "");
+        let liveBowlerName = cleanName(activeData.live && activeData.live.bowler && activeData.live.bowler.name);
+        let bowler = liveBowlerName || cleanName((currentInnNode && currentInnNode.Bowler) || activeData.Bowler) || "Bowler Name";
+
+        let liveThisOver = (activeData.live && activeData.live.thisOver !== undefined) ? String(activeData.live.thisOver) : "";
+        let overBallsStr = liveThisOver
+            || ((currentInnNode && currentInnNode.OverBalls !== undefined) ? String(currentInnNode.OverBalls || "") : String(activeData.OverBalls || ""));
 
         if (!lastStoredBowler) {
             lastStoredBowler = bowler;
@@ -1385,16 +1532,16 @@
 
         detectBallEvent(displayBallsStr, runs, wickets, showSuperOverNow ? `so_${soInfo.round}` : 'main');
 
-        let batStats = (currentInnNode && currentInnNode.BatsmanStats) || activeData.BatsmanStats || {};
+        let batStats = getCombinedBatStats(activeData, currentInnNode, true, currentInnNum);
         const explicitNotOutName = cleanName((currentInnNode && currentInnNode.NotOutBatter) || activeData.NotOutBatter);
         const isInningsFinishedNow = isOver || i1EndedFlag || isInnings1Break || isInnings2Ended;
 
-        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName);
+        const crease = resolveCreaseAndStriker(activeData, currentInnNode, batStats, isAllOut, isInningsFinishedNow, explicitNotOutName, true);
 
         const findBatStatObj = (nameToFind) => {
             if (!nameToFind || !batStats || typeof batStats !== 'object') return null;
-            if (batStats[nameToFind]) return batStats[nameToFind];
             const lower = nameToFind.toLowerCase();
+            if (batStats[lower]) return batStats[lower];
             for (const [k, v] of Object.entries(batStats)) {
                 const candidate = cleanName((v && v.name) || k).toLowerCase();
                 if (candidate === lower) return v;
@@ -1405,10 +1552,23 @@
         const p1St = findBatStatObj(crease.p1);
         const p2St = findBatStatObj(crease.p2);
 
-        const p1Runs = getStatNumber(p1St, ['Runs', 'runs'], 0);
-        const p1Balls = getStatNumber(p1St, ['Balls', 'balls'], 0);
-        const p2Runs = getStatNumber(p2St, ['Runs', 'runs'], 0);
-        const p2Balls = getStatNumber(p2St, ['Balls', 'balls'], 0);
+        const liveStrkObj = (activeData.live && activeData.live.striker) || null;
+        const liveNonStrkObj = (activeData.live && activeData.live.nonStriker) || null;
+
+        const getLiveOrStatVal = (name, stObj, liveKey, statKeys) => {
+            if (liveStrkObj && cleanName(liveStrkObj.name).toLowerCase() === name.toLowerCase() && liveStrkObj[liveKey] !== undefined) {
+                return Number(liveStrkObj[liveKey]);
+            }
+            if (liveNonStrkObj && cleanName(liveNonStrkObj.name).toLowerCase() === name.toLowerCase() && liveNonStrkObj[liveKey] !== undefined) {
+                return Number(liveNonStrkObj[liveKey]);
+            }
+            return getStatNumber(stObj, statKeys, 0);
+        };
+
+        const p1Runs = crease.p1 ? getLiveOrStatVal(crease.p1, p1St, 'runs', ['Runs', 'runs']) : 0;
+        const p1Balls = crease.p1 ? getLiveOrStatVal(crease.p1, p1St, 'balls', ['Balls', 'balls']) : 0;
+        const p2Runs = crease.p2 ? getLiveOrStatVal(crease.p2, p2St, 'runs', ['Runs', 'runs']) : 0;
+        const p2Balls = crease.p2 ? getLiveOrStatVal(crease.p2, p2St, 'balls', ['Balls', 'balls']) : 0;
 
         const p1IsStriker = crease.p1 && crease.starSet.has(crease.p1.toLowerCase());
         const p2IsStriker = crease.p2 && crease.p2.toLowerCase() !== crease.p1.toLowerCase() && crease.starSet.has(crease.p2.toLowerCase());
@@ -1418,8 +1578,8 @@
                 || crease.strikerName || crease.p1;
             if (soloName) {
                 const soloSt = findBatStatObj(soloName);
-                const soloRuns = getStatNumber(soloSt, ['Runs', 'runs'], 0);
-                const soloBalls = getStatNumber(soloSt, ['Balls', 'balls'], 0);
+                const soloRuns = getLiveOrStatVal(soloName, soloSt, 'runs', ['Runs', 'runs']);
+                const soloBalls = getLiveOrStatVal(soloName, soloSt, 'balls', ['Balls', 'balls']);
                 document.getElementById('battersInfo').innerHTML =
                     `<div class="batter-line batter-striker-active"><span class="striker-dot"></span><span>${soloName}* - ${soloRuns}(${soloBalls})</span></div>`;
             } else {
@@ -1442,20 +1602,14 @@
             document.getElementById('battersInfo').innerHTML = lines.join('<br>');
         }
 
-        let bowlStats = (currentInnNode && currentInnNode.BowlerStats) || activeData.BowlerStats || {};
-        let bObj = bowlStats[bowler] || null;
-        if (!bObj && bowlStats && typeof bowlStats === 'object') {
-            for (const [k, v] of Object.entries(bowlStats)) {
-                const candidate = cleanName((v && v.name) || k).toLowerCase();
-                if (candidate === bowler.toLowerCase()) {
-                    bObj = v;
-                    break;
-                }
-            }
-        }
-        bObj = bObj || {};
+        let bowlStats = getCombinedBowlStats(activeData, currentInnNode, true, currentInnNum);
+        let bObj = bowlStats[bowler.toLowerCase()] || {};
         let bWickets = getStatNumber(bObj, ['Wickets', 'wickets'], 0);
         let bBallsCount = getStatNumber(bObj, ['Balls', 'balls', 'legalBalls'], 0);
+        if (activeData.live && activeData.live.bowler && cleanName(activeData.live.bowler.name).toLowerCase() === bowler.toLowerCase()) {
+            if (activeData.live.bowler.wickets !== undefined) bWickets = Number(activeData.live.bowler.wickets);
+            if (activeData.live.bowler.legalBalls !== undefined) bBallsCount = Number(activeData.live.bowler.legalBalls);
+        }
         let bOv = Math.floor(bBallsCount / 6);
         let bBl = bBallsCount % 6;
         document.getElementById('bowlerInfo').innerHTML = `Bowler:<br>${bowler} (${bOv}.${bBl}-${bWickets})`;
@@ -1574,63 +1728,36 @@
             scMiniMainBox.style.display = 'none';
         }
 
-        const inn1Node = getInningsNode(sourceData, 1);
-        const inn2Node = getInningsNode(sourceData, 2);
-        const activeInnNode = currentActiveInnings === 1 ? inn1Node : inn2Node;
+        const metrics = extractInningsMetrics(sourceData, currentActiveInnings);
+        const activeInnNode = metrics.node;
+        const isCurrentlyLiveInn = (currentActiveInnings === 2 && inn2Started) || (currentActiveInnings === 1 && !inn2Started);
 
-        let batTeam, bowlTeam, runs, wickets, overs, balls, batStats, bowlStats, explicitNotOutFlag, explicitNotOutName;
         let maxOv = resolveMaxOvers(mData, tourData, isSoMode);
+        let batTeam = metrics.batTeam || (currentActiveInnings === 1
+            ? ((!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1)
+            : (cleanName(sourceData.BatTeam) || team2));
+        let bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
-        if (currentActiveInnings === 1) {
-            batTeam = cleanName(inn1Node && inn1Node.BatTeam) || cleanName(sourceData.I1_BatTeam) || (!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1;
-            bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
+        let runs = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.runs;
+        let wickets = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.wickets;
+        let overs = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.overs;
+        let balls = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.balls;
 
-            runs = (inn1Node && inn1Node.Runs !== undefined) ? Number(inn1Node.Runs) : (sourceData.I1_Runs !== undefined ? Number(sourceData.I1_Runs) : (!inn2Started ? Number(sourceData.Runs || 0) : 0));
-            wickets = (inn1Node && inn1Node.Wickets !== undefined) ? Number(inn1Node.Wickets) : (sourceData.I1_Wickets !== undefined ? Number(sourceData.I1_Wickets) : (!inn2Started ? Number(sourceData.Wickets || 0) : 0));
-            overs = (inn1Node && inn1Node.Overs !== undefined) ? Number(inn1Node.Overs) : (sourceData.I1_Overs !== undefined ? Number(sourceData.I1_Overs) : (!inn2Started ? Number(sourceData.Overs || 0) : 0));
-            balls = (inn1Node && inn1Node.Balls !== undefined) ? Number(inn1Node.Balls) : (sourceData.I1_Balls !== undefined ? Number(sourceData.I1_Balls) : (!inn2Started ? Number(sourceData.Balls || 0) : 0));
+        let batStats = getCombinedBatStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
+        let bowlStats = getCombinedBowlStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
 
-            batStats = (inn1Node && inn1Node.BatsmanStats)
-                || sourceData.I1_BatsmanStats
-                || (!inn2Started ? (sourceData.BatsmanStats || {}) : {});
-
-            bowlStats = (inn1Node && inn1Node.BowlerStats)
-                || sourceData.I1_BowlerStats
-                || (!inn2Started ? (sourceData.BowlerStats || {}) : {});
-
-            explicitNotOutFlag = (inn1Node && inn1Node.IsAllOut !== undefined)
-                ? Boolean(inn1Node.IsAllOut)
-                : (sourceData.I1_IsAllOut !== undefined ? Boolean(sourceData.I1_IsAllOut) : (!inn2Started && Boolean(sourceData.IsAllOut)));
-
-            explicitNotOutName = cleanName((inn1Node && inn1Node.NotOutBatter)
-                || sourceData.I1_NotOutBatter
-                || (!inn2Started ? sourceData.NotOutBatter : ""));
-        } else {
-            batTeam = cleanName(inn2Node && inn2Node.BatTeam) || cleanName(sourceData.BatTeam) || team2;
-            bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
-
-            runs = (inn2Node && inn2Node.Runs !== undefined) ? Number(inn2Node.Runs) : (inn2Started ? Number(sourceData.Runs || 0) : 0);
-            wickets = (inn2Node && inn2Node.Wickets !== undefined) ? Number(inn2Node.Wickets) : (inn2Started ? Number(sourceData.Wickets || 0) : 0);
-            overs = (inn2Node && inn2Node.Overs !== undefined) ? Number(inn2Node.Overs) : (inn2Started ? Number(sourceData.Overs || 0) : 0);
-            balls = (inn2Node && inn2Node.Balls !== undefined) ? Number(inn2Node.Balls) : (inn2Started ? Number(sourceData.Balls || 0) : 0);
-
-            batStats = (inn2Node && inn2Node.BatsmanStats) || (inn2Started ? (sourceData.BatsmanStats || {}) : {});
-            bowlStats = (inn2Node && inn2Node.BowlerStats) || (inn2Started ? (sourceData.BowlerStats || {}) : {});
-
-            explicitNotOutFlag = (inn2Node && inn2Node.IsAllOut !== undefined)
-                ? Boolean(inn2Node.IsAllOut)
-                : (inn2Started && Boolean(sourceData.IsAllOut));
-
-            explicitNotOutName = cleanName((inn2Node && inn2Node.NotOutBatter) || (inn2Started ? sourceData.NotOutBatter : ""));
-        }
+        let explicitNotOutFlag = metrics.isAllOut;
+        let explicitNotOutName = cleanName((activeInnNode && activeInnNode.NotOutBatter)
+            || (currentActiveInnings === 1 ? sourceData.I1_NotOutBatter : "")
+            || (isCurrentlyLiveInn ? sourceData.NotOutBatter : ""));
 
         document.getElementById('scSummaryBatTeam').innerText = batTeam.toUpperCase();
         document.getElementById('scSummaryScore').innerText = `${runs}/${wickets}  (${overs}.${balls} / ${maxOv} Ov)`;
 
-        let isOver = Boolean(sourceData.IsOver || sourceData.IsGameOver || false);
+        let isOver = Boolean(sourceData.IsOver || sourceData.IsGameOver || (sourceData.live && sourceData.live.isMatchOver) || false);
         let resultMsg = getVerifiedResultMessage(sourceData, isOver, isSoMode);
-        let target = Number(sourceData.Target || sourceData.TargetRuns || 0);
-        let i1Ended = Boolean((inn1Node && inn1Node.IsEnded) || sourceData.I1Ended || false);
+        let target = Number((sourceData.live && sourceData.live.target) || sourceData.Target || sourceData.TargetRuns || 0);
+        let i1Ended = Boolean(metrics.isCompleted || sourceData.I1Ended || false);
         const maxWicketsAllowed = Number(sourceData.MaxWickets || (isSoMode ? 2 : 10));
         const effectiveMaxWickets = maxWicketsAllowed > 0 ? maxWicketsAllowed : (isSoMode ? 2 : 10);
         const isAllOut = explicitNotOutFlag || (wickets >= effectiveMaxWickets);
@@ -1676,7 +1803,7 @@
         }
 
         const isInningsFinished = (currentActiveInnings === 1 && (i1Ended || inn2Started)) || isOver || isAllOut;
-        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName);
+        const crease = resolveCreaseAndStriker(sourceData, activeInnNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, isCurrentlyLiveInn);
 
         let batRowsContainer = document.getElementById('scBattingRows');
         batRowsContainer.innerHTML = '';
@@ -1706,15 +1833,19 @@
 
                 const hasStar = crease.starSet.has(nameLower);
                 const displayName = hasStar ? `${pName}*` : pName;
+                const dismissalInfo = isOut
+                    ? (cleanName(st.dismissalText) || "out")
+                    : (isMarkedCrease ? "not out" : "");
+                const subHtml = dismissalInfo ? `<span class="sc-dismissal-sub">${dismissalInfo}</span>` : "";
 
                 let row = document.createElement('div');
                 row.className = isMarkedCrease ? 'sc-table-row sc-crease-highlight' : 'sc-table-row';
                 row.innerHTML = `
-                    <div style="flex: 2; text-align: left;">${displayName}</div>
-                    <div style="flex: 0.8; text-align: center;">${r}</div>
-                    <div style="flex: 0.8; text-align: center;">${b}</div>
-                    <div style="flex: 0.8; text-align: center;">${fours}</div>
-                    <div style="flex: 0.8; text-align: center;">${sixes}</div>
+                    <div style="flex: 2.2; text-align: left;">${displayName}${subHtml}</div>
+                    <div style="flex: 0.7; text-align: center;">${r}</div>
+                    <div style="flex: 0.7; text-align: center;">${b}</div>
+                    <div style="flex: 0.7; text-align: center;">${fours}</div>
+                    <div style="flex: 0.7; text-align: center;">${sixes}</div>
                 `;
                 batRowsContainer.appendChild(row);
             }

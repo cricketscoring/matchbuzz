@@ -662,6 +662,27 @@
         return [];
     }
 
+    function resolveMaxOvers(matchData, tourData, isSuperOver) {
+        if (isSuperOver) return "1";
+        const candidates = [
+            matchData && matchData.MaxOvers,
+            matchData && matchData.OversLimit,
+            matchData && matchData.oversLimit,
+            matchData && matchData.overs,
+            matchData && matchData.Overs_Limit,
+            tourData && tourData.T_Overs,
+            tourData && tourData.Overs,
+            tourData && tourData.MaxOvers,
+            tourData && tourData.OversLimit
+        ];
+        for (const val of candidates) {
+            if (val !== undefined && val !== null && String(val).trim() !== "" && Number(val) > 0) {
+                return String(val).trim();
+            }
+        }
+        return "20";
+    }
+
     function getInningsNode(data, innNum) {
         if (!data || typeof data !== 'object') return null;
         if (data.innings && typeof data.innings === 'object') {
@@ -1368,7 +1389,7 @@
         let wickets = Number((currentInnNode && currentInnNode.Wickets !== undefined) ? currentInnNode.Wickets : (activeData.Wickets || 0));
         let balls = Number((currentInnNode && currentInnNode.Balls !== undefined) ? currentInnNode.Balls : (activeData.Balls || 0));
         let overs = Number((currentInnNode && currentInnNode.Overs !== undefined) ? currentInnNode.Overs : (activeData.Overs || 0));
-        let maxOvers = showSuperOverNow ? "1" : String(matchData.OversLimit || matchData.oversLimit || matchData.overs || "20");
+        let maxOvers = resolveMaxOvers(matchData, tourData, showSuperOverNow);
         let target = Number(activeData.Target || activeData.TargetRuns || 0);
 
         let i1EndedFlag = Boolean(activeData.I1Ended || false);
@@ -1727,7 +1748,7 @@
         const activeInnNode = currentActiveInnings === 1 ? inn1Node : inn2Node;
 
         let batTeam, bowlTeam, runs, wickets, overs, balls, batStats, bowlStats, explicitNotOutFlag, explicitNotOutName;
-        let maxOv = isSoMode ? "1" : String(mData.OversLimit || mData.oversLimit || mData.overs || "20");
+        let maxOv = resolveMaxOvers(mData, tourData, isSoMode);
 
         if (currentActiveInnings === 1) {
             batTeam = cleanName(inn1Node && inn1Node.BatTeam) || cleanName(sourceData.I1_BatTeam) || (!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1;

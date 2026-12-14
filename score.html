@@ -712,10 +712,42 @@
         return null;
     }
 
+    function getActiveInningsNumber(data) {
+        if (!data || typeof data !== 'object') return 1;
+        const i1Ended = Boolean(data.I1Ended || false);
+        const innFlag = Number(data.Innings || 0);
+        const liveFlag = Number((data.live && data.live.currentInnings) || 0);
+
+        if (i1Ended && innFlag < 2) return 1;
+        if (innFlag >= 2 || liveFlag >= 2) return 2;
+        return 1;
+    }
+
+    function hasSecondInningsStarted(data, isSuperOver) {
+        if (!data || typeof data !== 'object') return false;
+        const i1Ended = Boolean(data.I1Ended || false);
+        const innFlag = Number(data.Innings || 0);
+        const liveFlag = Number((data.live && data.live.currentInnings) || 0);
+
+        if (i1Ended && innFlag < 2) return false;
+        if (innFlag >= 2 || liveFlag >= 2) return true;
+
+        const inn2Node = getInningsNode(data, 2);
+        if (inn2Node && typeof inn2Node === 'object') {
+            const s = (inn2Node.summary && typeof inn2Node.summary === 'object') ? inn2Node.summary : {};
+            const r = Number(s.totalRuns ?? inn2Node.Runs ?? 0);
+            const w = Number(s.totalWickets ?? inn2Node.Wickets ?? 0);
+            const b = Number(s.legalBalls ?? inn2Node.Balls ?? 0);
+            const o = Number(inn2Node.Overs ?? 0);
+            return r > 0 || w > 0 || b > 0 || o > 0;
+        }
+        return false;
+    }
+
     function extractInningsMetrics(data, innNum) {
         const node = getInningsNode(data, innNum);
         const summary = (node && node.summary && typeof node.summary === 'object') ? node.summary : {};
-        const isCurrentInn = Number((data && data.live && data.live.currentInnings) || (data && data.Innings) || 1) === innNum;
+        const isCurrentInn = getActiveInningsNumber(data) === innNum;
 
         const runs = (summary.totalRuns !== undefined) ? Number(summary.totalRuns)
             : (node && node.Runs !== undefined) ? Number(node.Runs)
@@ -756,25 +788,6 @@
         const isAllOut = Boolean(summary.isAllOut || (node && node.IsAllOut) || (innNum === 1 && data && data.I1_IsAllOut) || (isCurrentInn && data && data.IsAllOut));
 
         return { node, summary, runs, wickets, overs, balls, batTeam, bowlTeam, isCompleted, isAllOut };
-    }
-
-    function hasSecondInningsStarted(data, isSuperOver) {
-        if (!data) return false;
-        const liveInn = Number((data.live && data.live.currentInnings) || data.Innings || 1);
-        const i1Ended = Boolean(data.I1Ended || false);
-        if (i1Ended && liveInn < 2) return false;
-
-        const inn2Node = getInningsNode(data, 2);
-        if (liveInn >= 2 || inn2Node) {
-            const m2 = extractInningsMetrics(data, 2);
-            const hasStructuredBat = inn2Node && inn2Node.batting && typeof inn2Node.batting === 'object' && Object.keys(inn2Node.batting).length > 0;
-            const hasLegacyBat = inn2Node && inn2Node.BatsmanStats && typeof inn2Node.BatsmanStats === 'object' && Object.keys(inn2Node.BatsmanStats).length > 0;
-            const hasStructuredBowl = inn2Node && inn2Node.bowling && typeof inn2Node.bowling === 'object' && Object.keys(inn2Node.bowling).length > 0;
-            const hasLegacyBowl = inn2Node && inn2Node.BowlerStats && typeof inn2Node.BowlerStats === 'object' && Object.keys(inn2Node.BowlerStats).length > 0;
-
-            return liveInn >= 2 || m2.runs > 0 || m2.wickets > 0 || m2.overs > 0 || m2.balls > 0 || hasStructuredBat || hasLegacyBat || hasStructuredBowl || hasLegacyBowl;
-        }
-        return false;
     }
 
     function getSuperOverInfo(matchData) {

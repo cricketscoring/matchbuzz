@@ -839,8 +839,28 @@
         return outLower;
     }
 
+    function parseBoolFlag(val) {
+        if (val === true || val === 1 || val === "1") return true;
+        if (val === false || val === 0 || val === "0") return false;
+        if (typeof val === "string") {
+            const s = val.trim().toLowerCase();
+            if (s === "true") return true;
+            if (s === "false") return false;
+        }
+        return Boolean(val);
+    }
+
     function resolveCreaseAndStriker(data, innNode, batStats, isAllOut, isInningsFinished, explicitNotOutName, contextKey = "") {
         const outLower = collectOutLowerSet(data, innNode, batStats);
+
+        const slotBatter1 = cleanName(
+            (innNode && (innNode.S1 || innNode.Slot1 || innNode.Player1 || innNode.Batter1)) ||
+            (data && (data.S1 || data.Slot1 || data.Player1 || data.Batter1))
+        );
+        const slotBatter2 = cleanName(
+            (innNode && (innNode.S2 || innNode.Slot2 || innNode.Player2 || innNode.Batter2)) ||
+            (data && (data.S2 || data.Slot2 || data.Player2 || data.Batter2))
+        );
 
         const directStriker = cleanName(
             (innNode && (innNode.Striker || innNode.CurrentStriker || innNode.StrikerName)) ||
@@ -851,19 +871,21 @@
             (data && (data.NonStriker || data.NonStrikerName))
         );
 
-        const slotBatter1 = cleanName(
-            (innNode && (innNode.Slot1 || innNode.Player1 || innNode.Batter1)) ||
-            (data && (data.Slot1 || data.Player1 || data.Batter1))
-        );
-        const slotBatter2 = cleanName(
-            (innNode && (innNode.Slot2 || innNode.Player2 || innNode.Batter2)) ||
-            (data && (data.Slot2 || data.Player2 || data.Batter2))
-        );
-
-        const hasExplicitS1Flag = (innNode && innNode.IsStrikerS1 !== undefined) || (data && data.IsStrikerS1 !== undefined);
-        const isS1Flag = (innNode && innNode.IsStrikerS1 !== undefined)
-            ? Boolean(innNode.IsStrikerS1)
-            : ((data && data.IsStrikerS1 !== undefined) ? Boolean(data.IsStrikerS1) : true);
+        let hasExplicitS1Flag = false;
+        let isS1Flag = true;
+        const s1FlagCandidates = [
+            innNode && innNode.IsS1Striker,
+            innNode && innNode.IsStrikerS1,
+            data && data.IsS1Striker,
+            data && data.IsStrikerS1
+        ];
+        for (const cand of s1FlagCandidates) {
+            if (cand !== undefined && cand !== null && cand !== "") {
+                hasExplicitS1Flag = true;
+                isS1Flag = parseBoolFlag(cand);
+                break;
+            }
+        }
 
         const activeArr = [
             ...normalizeStringList(innNode && innNode.ActiveBatters),
@@ -880,10 +902,10 @@
             }
         };
 
-        if (directStriker) addPoolName(directStriker);
-        if (directNonStriker) addPoolName(directNonStriker);
         if (slotBatter1) addPoolName(slotBatter1);
         if (slotBatter2) addPoolName(slotBatter2);
+        if (directStriker) addPoolName(directStriker);
+        if (directNonStriker) addPoolName(directNonStriker);
         activeArr.forEach(addPoolName);
 
         let statsStrikerCandidate = "";
@@ -939,22 +961,6 @@
                 fixedCreaseState.slot2 = "";
             }
 
-            if (currentCreasePool.length > 0) {
-                const poolLowers = currentCreasePool.map(x => x.toLowerCase());
-                const s1Lower = fixedCreaseState.slot1 ? fixedCreaseState.slot1.toLowerCase() : "";
-                const s2Lower = fixedCreaseState.slot2 ? fixedCreaseState.slot2.toLowerCase() : "";
-
-                if (fixedCreaseState.slot1 && !poolLowers.includes(s1Lower)) {
-                    const candidate = currentCreasePool.find(x => x.toLowerCase() !== s2Lower);
-                    fixedCreaseState.slot1 = candidate || "";
-                }
-                if (fixedCreaseState.slot2 && !poolLowers.includes(s2Lower)) {
-                    const currentS1Lower = fixedCreaseState.slot1 ? fixedCreaseState.slot1.toLowerCase() : "";
-                    const candidate = currentCreasePool.find(x => x.toLowerCase() !== currentS1Lower);
-                    fixedCreaseState.slot2 = candidate || "";
-                }
-            }
-
             for (const cand of currentCreasePool) {
                 const candLower = cand.toLowerCase();
                 const inSlot1 = fixedCreaseState.slot1 && fixedCreaseState.slot1.toLowerCase() === candLower;
@@ -980,21 +986,27 @@
         }
 
         let strikerName = "";
-        const validDirectStriker = directStriker && !isPlaceholderBatterName(directStriker) && !outLower.has(directStriker.toLowerCase());
-        const validStatsStriker = statsStrikerCandidate && !isPlaceholderBatterName(statsStrikerCandidate) && !outLower.has(statsStrikerCandidate.toLowerCase());
         const validSlot1 = slotBatter1 && !isPlaceholderBatterName(slotBatter1) && !outLower.has(slotBatter1.toLowerCase());
         const validSlot2 = slotBatter2 && !isPlaceholderBatterName(slotBatter2) && !outLower.has(slotBatter2.toLowerCase());
+        const validStatsStriker = statsStrikerCandidate && !isPlaceholderBatterName(statsStrikerCandidate) && !outLower.has(statsStrikerCandidate.toLowerCase());
+        const validDirectStriker = directStriker && !isPlaceholderBatterName(directStriker) && !outLower.has(directStriker.toLowerCase());
 
-        if (validDirectStriker) {
-            strikerName = directStriker;
-        } else if (validStatsStriker) {
-            strikerName = statsStrikerCandidate;
-        } else if (hasExplicitS1Flag) {
+        if (hasExplicitS1Flag && (validSlot1 || validSlot2)) {
             if (isS1Flag && validSlot1) {
                 strikerName = slotBatter1;
             } else if (!isS1Flag && validSlot2) {
                 strikerName = slotBatter2;
             } else if (isS1Flag && p1) {
+                strikerName = p1;
+            } else if (!isS1Flag && p2) {
+                strikerName = p2;
+            }
+        } else if (validStatsStriker) {
+            strikerName = statsStrikerCandidate;
+        } else if (validDirectStriker) {
+            strikerName = directStriker;
+        } else if (hasExplicitS1Flag) {
+            if (isS1Flag && p1) {
                 strikerName = p1;
             } else if (!isS1Flag && p2) {
                 strikerName = p2;

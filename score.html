@@ -608,7 +608,6 @@
 
         if (isSameState) return;
 
-        // Ignore Undo actions (when runs, wickets, or ball counts decrease)
         const isUndoOrReset =
             currState.runs < lastEventState.runs ||
             currState.wickets < lastEventState.wickets ||
@@ -1087,8 +1086,15 @@
         const outLower = new Set();
         let strikerName = "";
         let nonStrikerName = "";
+        let slot1 = "";
+        let slot2 = "";
 
         if (useLiveRoot && data) {
+            const s1 = cleanName(data.S1);
+            const s2 = cleanName(data.S2);
+            if (s1 && !isPlaceholderBatterName(s1)) slot1 = s1;
+            if (s2 && !isPlaceholderBatterName(s2)) slot2 = s2;
+
             if (data.live && typeof data.live === 'object') {
                 if (data.live.striker && cleanName(data.live.striker.name)) {
                     strikerName = cleanName(data.live.striker.name);
@@ -1098,23 +1104,27 @@
                 }
             }
 
-            const s1 = cleanName(data.S1);
-            const s2 = cleanName(data.S2);
             const hasIsS1Flag = data.IsS1Striker !== undefined && data.IsS1Striker !== null;
             const isS1Strk = parseBoolFlag(data.IsS1Striker);
 
             if (!strikerName && hasIsS1Flag) {
-                strikerName = isS1Strk ? s1 : s2;
+                strikerName = isS1Strk ? slot1 : slot2;
             }
             if (!nonStrikerName && hasIsS1Flag) {
-                nonStrikerName = isS1Strk ? s2 : s1;
+                nonStrikerName = isS1Strk ? slot2 : slot1;
             }
-            if (!strikerName && s1 && !isPlaceholderBatterName(s1)) strikerName = s1;
-            if (!nonStrikerName && s2 && !isPlaceholderBatterName(s2)) nonStrikerName = s2;
+            if (!strikerName && slot1) strikerName = slot1;
+            if (!nonStrikerName && slot2) nonStrikerName = slot2;
         }
 
         if (batStats && typeof batStats === 'object') {
-            for (const [k, v] of Object.entries(batStats)) {
+            const orderedEntries = Object.entries(batStats).sort((a, b) => {
+                const ordA = (a[1] && a[1].battingOrder !== undefined) ? Number(a[1].battingOrder) : 999;
+                const ordB = (b[1] && b[1].battingOrder !== undefined) ? Number(b[1].battingOrder) : 999;
+                return ordA - ordB;
+            });
+
+            for (const [k, v] of orderedEntries) {
                 if (!v || typeof v !== 'object') continue;
                 const t = cleanName(v.name || k);
                 if (!t || isPlaceholderBatterName(t)) continue;
@@ -1135,8 +1145,8 @@
             }
         }
 
-        let p1 = strikerName || activeBatters[0] || notOutBatters[0] || "";
-        let p2 = nonStrikerName || "";
+        let p1 = slot1 || activeBatters[0] || notOutBatters[0] || strikerName || "";
+        let p2 = slot2 || "";
 
         if (!p2 || (p1 && p2.toLowerCase() === p1.toLowerCase())) {
             const nextAct = activeBatters.find(n => !p1 || n.toLowerCase() !== p1.toLowerCase());
@@ -1146,12 +1156,6 @@
                 const nextNo = notOutBatters.find(n => !p1 || n.toLowerCase() !== p1.toLowerCase());
                 if (nextNo) p2 = nextNo;
             }
-        }
-
-        if (strikerName && p2 && strikerName.toLowerCase() === p2.toLowerCase() && p1 && p1.toLowerCase() !== strikerName.toLowerCase()) {
-            const temp = p1;
-            p1 = p2;
-            p2 = temp;
         }
 
         if (!strikerName) strikerName = p1 || p2;

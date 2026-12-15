@@ -564,7 +564,7 @@
     }
 
     let flashTimer = null;
-    let lastEventSignature = "";
+    let lastEventState = null;
 
     function triggerEventFlash(type, text) {
         const badge = document.getElementById('eventFlashBadge');
@@ -581,19 +581,44 @@
         }, 2600);
     }
 
-    function detectBallEvent(displayBallsStr, runs, wickets, modeKey) {
+    function detectBallEvent(displayBallsStr, runs, wickets, overs, balls, modeKey) {
         const ballsArr = displayBallsStr ? displayBallsStr.split(',').map(b => b.trim()).filter(Boolean) : [];
         const latestBall = ballsArr.length > 0 ? ballsArr[ballsArr.length - 1] : "";
-        const signature = `${modeKey}|${runs}|${wickets}|${ballsArr.length}|${latestBall}`;
+        const totalLegalBalls = (overs * 6) + balls;
+        const currState = {
+            modeKey,
+            runs,
+            wickets,
+            totalLegalBalls,
+            overBallsCount: ballsArr.length,
+            latestBall
+        };
 
-        if (!lastEventSignature) {
-            lastEventSignature = signature;
+        if (!lastEventState || lastEventState.modeKey !== modeKey) {
+            lastEventState = currState;
             return;
         }
-        if (signature === lastEventSignature) return;
-        lastEventSignature = signature;
 
-        if (!latestBall) return;
+        const isSameState =
+            lastEventState.runs === currState.runs &&
+            lastEventState.wickets === currState.wickets &&
+            lastEventState.totalLegalBalls === currState.totalLegalBalls &&
+            lastEventState.overBallsCount === currState.overBallsCount &&
+            lastEventState.latestBall === currState.latestBall;
+
+        if (isSameState) return;
+
+        // Ignore Undo actions (when runs, wickets, or ball counts decrease)
+        const isUndoOrReset =
+            currState.runs < lastEventState.runs ||
+            currState.wickets < lastEventState.wickets ||
+            currState.totalLegalBalls < lastEventState.totalLegalBalls ||
+            (currState.totalLegalBalls === lastEventState.totalLegalBalls && currState.overBallsCount < lastEventState.overBallsCount);
+
+        lastEventState = currState;
+
+        if (isUndoOrReset || !latestBall) return;
+
         if (latestBall.includes('W') || latestBall.includes('RO')) {
             triggerEventFlash('wicket', 'WICKET!');
         } else if (latestBall === '6' || latestBall.startsWith('6')) {
@@ -688,6 +713,9 @@
         }
         if (structuredData.live && typeof structuredData.live === 'object') {
             base.live = structuredData.live;
+        }
+        if (structuredData.SuperOvers && typeof structuredData.SuperOvers === 'object') {
+            base.SuperOvers = { ...(base.SuperOvers || {}), ...structuredData.SuperOvers };
         }
         if (structuredData.meta && typeof structuredData.meta === 'object') {
             base.meta = structuredData.meta;
@@ -979,13 +1007,42 @@
         return false;
     }
 
+    function applyRenamedLookup(rawName, renameMap) {
+        let finalName = cleanName(rawName);
+        if (!finalName || !renameMap || typeof renameMap !== 'object') return finalName;
+        const visited = new Set();
+        while (finalName && !visited.has(finalName.toLowerCase())) {
+            visited.add(finalName.toLowerCase());
+            let foundNext = "";
+            if (renameMap[finalName]) {
+                foundNext = cleanName(renameMap[finalName]);
+            } else {
+                for (const [oldK, newV] of Object.entries(renameMap)) {
+                    if (cleanName(oldK).toLowerCase() === finalName.toLowerCase()) {
+                        foundNext = cleanName(newV);
+                        break;
+                    }
+                }
+            }
+            if (foundNext && foundNext.toLowerCase() !== finalName.toLowerCase()) {
+                finalName = foundNext;
+            } else {
+                break;
+            }
+        }
+        return finalName;
+    }
+
     function getCombinedBatStats(data, innNode, isCurrentInnings, innNum) {
         const merged = {};
+        const renameMap = (data && data.RenamedBatters && typeof data.RenamedBatters === 'object') ? data.RenamedBatters : null;
+
         const addMap = (srcMap) => {
             if (!srcMap || typeof srcMap !== 'object') return;
             for (const [k, v] of Object.entries(srcMap)) {
                 if (!v || typeof v !== 'object') continue;
-                const pName = cleanName(v.name || k);
+                const rawPName = cleanName(v.name || k);
+                const pName = applyRenamedLookup(rawPName, renameMap);
                 if (!pName || isPlaceholderBatterName(pName)) continue;
                 const normKey = pName.toLowerCase();
                 merged[normKey] = { ...(merged[normKey] || {}), ...v, name: pName };
@@ -1002,11 +1059,14 @@
 
     function getCombinedBowlStats(data, innNode, isCurrentInnings, innNum) {
         const merged = {};
+        const renameMap = (data && data.RenamedBowlers && typeof data.RenamedBowlers === 'object') ? data.RenamedBowlers : null;
+
         const addMap = (srcMap) => {
             if (!srcMap || typeof srcMap !== 'object') return;
             for (const [k, v] of Object.entries(srcMap)) {
                 if (!v || typeof v !== 'object') continue;
-                const bName = cleanName(v.name || k);
+                const rawBName = cleanName(v.name || k);
+                const bName = applyRenamedLookup(rawBName, renameMap);
                 if (!bName) continue;
                 const normKey = bName.toLowerCase();
                 merged[normKey] = { ...(merged[normKey] || {}), ...v, name: bName };
@@ -1329,7 +1389,16 @@
     function syncAndRenderTournamentMatch() {
         const legacyMatches = (globalTourData && globalTourData.Matches) || {};
         const stageTag = resolveStageTagFromMatchIndex(matchIndex, stageName);
-        const legacyMatch = legacyMatches[`Match_${matchIndex}`] || legacyMatches[`Match_${stageTag}_${matchIndex}`] || {};
+        const rawMatchByIdx = legacyMatches[`Match_${matchIndex}`] || {};
+        const rawMatchByTag = legacyMatches[`Match_${stageTag}_${matchIndex}`] || {};
+        const legacyMatch = {
+            ...rawMatchByIdx,
+            ...rawMatchByTag,
+            SuperOvers: {
+                ...(rawMatchByIdx.SuperOvers || {}),
+                ...(rawMatchByTag.SuperOvers || {})
+            }
+        };
         globalMatchData = getMergedMatchData(legacyMatch, globalStructuredMatchData);
         updateScoreboardUI(globalMatchData, globalTourData);
         if (isScorecardOpen()) {
@@ -1599,6 +1668,7 @@
 
         let liveBowlerName = cleanName(activeData.live && activeData.live.bowler && activeData.live.bowler.name);
         let bowler = liveBowlerName || cleanName((currentInnNode && currentInnNode.Bowler) || activeData.Bowler) || "Bowler Name";
+        bowler = applyRenamedLookup(bowler, activeData.RenamedBowlers);
 
         let liveThisOver = (activeData.live && Array.isArray(activeData.live.thisOver))
             ? activeData.live.thisOver.join(',')
@@ -1621,7 +1691,7 @@
             displayBallsStr = overBallsStr;
         }
 
-        detectBallEvent(displayBallsStr, runs, wickets, showSuperOverNow ? `so_${soInfo.round}` : 'main');
+        detectBallEvent(displayBallsStr, runs, wickets, overs, balls, showSuperOverNow ? `so_${soInfo.round}` : 'main');
 
         let batStats = getCombinedBatStats(activeData, currentInnNode, true, currentInnNum);
         const explicitNotOutName = cleanName((currentInnNode && currentInnNode.NotOutBatter) || activeData.I1NotOutBatter || activeData.NotOutBatter);
@@ -1822,20 +1892,22 @@
         const metrics = extractInningsMetrics(sourceData, currentActiveInnings);
         const activeInnNode = metrics.node;
         const isCurrentlyLiveInn = (currentActiveInnings === 2 && inn2Started) || (currentActiveInnings === 1 && !inn2Started);
+        const isUnstartedInn2 = (currentActiveInnings === 2 && !inn2Started);
 
         let maxOv = resolveMaxOvers(mData, tourData, isSoMode);
+        const i1TeamResolved = extractInningsMetrics(sourceData, 1).batTeam || ((!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1);
         let batTeam = metrics.batTeam || (currentActiveInnings === 1
-            ? ((!inn2Started ? cleanName(sourceData.BatTeam) : "") || team1)
-            : (cleanName(sourceData.BatTeam) || team2));
+            ? i1TeamResolved
+            : (i1TeamResolved.toLowerCase() === team1.toLowerCase() ? team2 : team1));
         let bowlTeam = batTeam.toLowerCase() === team1.toLowerCase() ? team2 : team1;
 
-        let runs = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.runs;
-        let wickets = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.wickets;
-        let overs = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.overs;
-        let balls = (currentActiveInnings === 2 && !inn2Started) ? 0 : metrics.balls;
+        let runs = isUnstartedInn2 ? 0 : metrics.runs;
+        let wickets = isUnstartedInn2 ? 0 : metrics.wickets;
+        let overs = isUnstartedInn2 ? 0 : metrics.overs;
+        let balls = isUnstartedInn2 ? 0 : metrics.balls;
 
-        let batStats = getCombinedBatStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
-        let bowlStats = getCombinedBowlStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
+        let batStats = isUnstartedInn2 ? {} : getCombinedBatStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
+        let bowlStats = isUnstartedInn2 ? {} : getCombinedBowlStats(sourceData, activeInnNode, isCurrentlyLiveInn, currentActiveInnings);
 
         let explicitNotOutFlag = metrics.isAllOut;
         let explicitNotOutName = cleanName((activeInnNode && activeInnNode.NotOutBatter)
